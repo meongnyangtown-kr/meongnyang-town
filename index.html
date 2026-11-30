@@ -14,9 +14,6 @@
         <span class="text-2xl">🐾</span>
         <span class="font-bold text-xl text-amber-600 tracking-tight">댕냥동네</span>
       </div>
-      <button onclick="openWriteModal()" class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-1.5 rounded-full transition shadow-sm">
-        + 글쓰기
-      </button>
     </div>
 
     <!-- 1차 상위 카테고리 탭 (게시판) -->
@@ -39,7 +36,7 @@
   </header>
 
   <!-- 메인 콘텐츠 -->
-  <main class="max-w-3xl mx-auto px-4 py-5">
+  <main class="max-w-3xl mx-auto px-4 py-5 pb-24">
     <!-- 상단 제휴/공지 배너 -->
     <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5 flex items-center justify-between">
       <div>
@@ -52,6 +49,12 @@
     <!-- 게시글 리스트 -->
     <div id="post-list" class="space-y-3"></div>
   </main>
+
+  <!-- 우측 하단 고정 플로팅 글쓰기 버튼 (당근 스타일) -->
+  <button onclick="openWriteModal()" class="fixed bottom-6 right-6 z-[15] bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-bold px-5 py-3.5 rounded-full shadow-lg flex items-center gap-1.5 transition">
+    <span class="text-base leading-none">+</span>
+    <span>글쓰기</span>
+  </button>
 
   <!-- 게시글 상세보기 & 댓글 모달 -->
   <div id="detail-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-30">
