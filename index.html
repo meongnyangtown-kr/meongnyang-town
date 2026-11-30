@@ -10,57 +10,11 @@
   <!-- 상단 네비게이션 -->
   <header class="bg-white border-b border-stone-200 sticky top-0 z-10">
     <div class="max-w-3xl mx-auto px-4 h-15 py-2.5 flex items-center justify-between">
-      <div onclick="resetFilters()" class="flex items-center gap-2.5 cursor-pointer group">
-        <!-- 커스텀 말랑 발바닥 젤리 2개 로고 SVG -->
-        <div class="flex items-center -space-x-1.5">
-          <!-- 1. 댕댕이 발바닥 (골드 & 카라멜 젤리) -->
-          <svg class="w-8 h-8 -rotate-12 drop-shadow-sm group-hover:-translate-y-0.5 transition" viewBox="0 0 64 64" fill="none">
-            <!-- 발 외곽 실루엣 -->
-            <path d="M32 56C21 56 14 49 15 40C16 34 21 30 25 29C27 28.5 37 28.5 39 29C43 30 48 34 49 40C50 49 43 56 32 56Z" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
-            <!-- 발가락 외곽 4개 -->
-            <ellipse cx="15" cy="28" rx="6.5" ry="8" transform="rotate(-24 15 28)" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
-            <ellipse cx="25.5" cy="18" rx="6" ry="8.5" transform="rotate(-8 25.5 18)" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
-            <ellipse cx="38.5" cy="18" rx="6" ry="8.5" transform="rotate(8 38.5 18)" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
-            <ellipse cx="49" cy="28" rx="6.5" ry="8" transform="rotate(24 49 28)" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
-            <!-- 중앙 말랑 메인 젤리 패드 -->
-            <path d="M32 51.5C24.5 51.5 19.5 46.8 20.5 41.2C21.3 36.8 25.2 34.2 28.5 34.2C30.3 34.2 31.2 35 32 35C32.8 35 33.7 34.2 35.5 34.2C38.8 34.2 42.7 36.8 43.5 41.2C44.5 46.8 39.5 51.5 32 51.5Z" fill="#D97706"/>
-            <!-- 메인 젤리 광택 하이라이트 -->
-            <ellipse cx="26.5" cy="39.5" rx="2.8" ry="1.4" transform="rotate(-22 26.5 39.5)" fill="#FDE68A" opacity="0.85"/>
-            <!-- 발가락 젤리 4개 + 말랑 광택 -->
-            <ellipse cx="15.5" cy="28.5" rx="3.8" ry="5" transform="rotate(-24 15.5 28.5)" fill="#D97706"/>
-            <ellipse cx="14.5" cy="26.5" rx="1.3" ry="2.2" transform="rotate(-24 14.5 26.5)" fill="#FDE68A" opacity="0.85"/>
-            <ellipse cx="25.8" cy="18.5" rx="3.6" ry="5.3" transform="rotate(-8 25.8 18.5)" fill="#D97706"/>
-            <ellipse cx="24.8" cy="16.3" rx="1.2" ry="2.2" transform="rotate(-8 24.8 16.3)" fill="#FDE68A" opacity="0.85"/>
-            <ellipse cx="38.2" cy="18.5" rx="3.6" ry="5.3" transform="rotate(8 38.2 18.5)" fill="#D97706"/>
-            <ellipse cx="37.2" cy="16.3" rx="1.2" ry="2.2" transform="rotate(8 37.2 16.3)" fill="#FDE68A" opacity="0.85"/>
-            <ellipse cx="48.5" cy="28.5" rx="3.8" ry="5" transform="rotate(24 48.5 28.5)" fill="#D97706"/>
-            <ellipse cx="47.5" cy="26.5" rx="1.3" ry="2.2" transform="rotate(24 47.5 26.5)" fill="#FDE68A" opacity="0.85"/>
-          </svg>
-
-          <!-- 2. 냥이 발바닥 (크림 화이트 & 딸기우유 핑크 젤리) -->
-          <svg class="w-8 h-8 rotate-12 translate-y-1 drop-shadow-sm group-hover:-translate-y-0.5 transition" viewBox="0 0 64 64" fill="none">
-            <!-- 발 외곽 실루엣 -->
-            <path d="M32 56C21 56 14 49 15 40C16 34 21 30 25 29C27 28.5 37 28.5 39 29C43 30 48 34 49 40C50 49 43 56 32 56Z" fill="#FFF1F2" stroke="#FB7185" stroke-width="2"/>
-            <!-- 발가락 외곽 4개 -->
-            <ellipse cx="15" cy="28" rx="6.5" ry="8" transform="rotate(-24 15 28)" fill="#FFF1F2" stroke="#FB7185" stroke-width="2"/>
-            <ellipse cx="25.5" cy="18" rx="6" ry="8.5" transform="rotate(-8 25.5 18)" fill="#FFF1F2" stroke="#FB7185" stroke-width="2"/>
-            <ellipse cx="38.5" cy="18" rx="6" ry="8.5" transform="rotate(8 38.5 18)" fill="#FFF1F2" stroke="#FB7185" stroke-width="2"/>
-            <ellipse cx="49" cy="28" rx="6.5" ry="8" transform="rotate(24 49 28)" fill="#FFF1F2" stroke="#FB7185" stroke-width="2"/>
-            <!-- 중앙 말랑 메인 젤리 패드 -->
-            <path d="M32 51.5C24.5 51.5 19.5 46.8 20.5 41.2C21.3 36.8 25.2 34.2 28.5 34.2C30.3 34.2 31.2 35 32 35C32.8 35 33.7 34.2 35.5 34.2C38.8 34.2 42.7 36.8 43.5 41.2C44.5 46.8 39.5 51.5 32 51.5Z" fill="#FB7185"/>
-            <!-- 메인 젤리 광택 하이라이트 -->
-            <ellipse cx="26.5" cy="39.5" rx="2.8" ry="1.4" transform="rotate(-22 26.5 39.5)" fill="#FFE4E6" opacity="0.9"/>
-            <!-- 발가락 젤리 4개 + 말랑 광택 -->
-            <ellipse cx="15.5" cy="28.5" rx="3.8" ry="5" transform="rotate(-24 15.5 28.5)" fill="#FB7185"/>
-            <ellipse cx="14.5" cy="26.5" rx="1.3" ry="2.2" transform="rotate(-24 14.5 26.5)" fill="#FFE4E6" opacity="0.9"/>
-            <ellipse cx="25.8" cy="18.5" rx="3.6" ry="5.3" transform="rotate(-8 25.8 18.5)" fill="#FB7185"/>
-            <ellipse cx="24.8" cy="16.3" rx="1.2" ry="2.2" transform="rotate(-8 24.8 16.3)" fill="#FFE4E6" opacity="0.9"/>
-            <ellipse cx="38.2" cy="18.5" rx="3.6" ry="5.3" transform="rotate(8 38.2 18.5)" fill="#FB7185"/>
-            <ellipse cx="37.2" cy="16.3" rx="1.2" ry="2.2" transform="rotate(8 37.2 16.3)" fill="#FFE4E6" opacity="0.9"/>
-            <ellipse cx="48.5" cy="28.5" rx="3.8" ry="5" transform="rotate(24 48.5 28.5)" fill="#FB7185"/>
-            <ellipse cx="47.5" cy="26.5" rx="1.3" ry="2.2" transform="rotate(24 47.5 26.5)" fill="#FFE4E6" opacity="0.9"/>
-          </svg>
-        </div>
+      <div onclick="resetFilters()" class="flex items-center gap-2 cursor-pointer group">
+        <!-- 심플 발바닥 로고 -->
+        <svg class="w-7 h-7 text-amber-500 group-hover:scale-105 transition" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 13.5c-2.8 0-5 1.8-5 4 0 1.4 1.1 2.5 2.5 2.5 1 0 1.8-.5 2.5-.5s1.5.5 2.5.5c1.4 0 2.5-1.1 2.5-2.5 0-2.2-2.2-4-5-4zM6.5 11.5c1.1 0 2-1.1 2-2.5S7.6 6.5 6.5 6.5s-2 1.1-2 2.5.9 2.5 2 2.5zm3.7-1.5c1.1 0 2-1.1 2-2.5S11.3 5 10.2 5s-2 1.1-2 2.5.9 2.5 2 2.5zm3.6 0c1.1 0 2-1.1 2-2.5S14.9 5 13.8 5s-2 1.1-2 2.5.9 2.5 2 2.5zm3.7 1.5c1.1 0 2-1.1 2-2.5s-.9-2.5-2-2.5-2 1.1-2 2.5.9 2.5 2 2.5z"/>
+        </svg>
         <span class="font-extrabold text-xl text-amber-600 tracking-tight">댕냥동네</span>
       </div>
       <button onclick="openWriteModal()" class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-1.5 rounded-full transition shadow-sm">
@@ -128,71 +82,4 @@
     </div>
 
     <!-- 게시글 리스트 -->
-    <div id="post-list" class="space-y-3"></div>
-  </main>
-
-  <!-- 게시글 상세보기 & 댓글 모달 -->
-  <div id="detail-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-30">
-    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-3">
-        <div id="detail-badges" class="flex items-center gap-1.5"></div>
-        <button onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
-      </div>
-      <h2 id="detail-title" class="text-xl font-bold text-stone-900 mb-2"></h2>
-      <div id="detail-meta" class="text-xs text-stone-400 mb-4 pb-3 border-b border-stone-100"></div>
-      
-      <!-- 상세 이미지 영역 -->
-      <div id="detail-image-wrap" class="hidden mb-4">
-        <img id="detail-image" src="" alt="첨부사진" class="w-full max-h-80 object-cover rounded-xl border border-stone-200" />
-      </div>
-
-      <p id="detail-content" class="text-sm text-stone-700 leading-relaxed whitespace-pre-line mb-6"></p>
-
-      <!-- 공감 버튼 -->
-      <div class="flex justify-center mb-6">
-        <button onclick="toggleLike()" class="flex items-center gap-1.5 px-4 py-2 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold transition">
-          <span>❤️ 공감해요</span>
-          <span id="detail-likes">0</span>
-        </button>
-      </div>
-
-      <!-- 댓글 영역 -->
-      <div class="border-t border-stone-200 pt-4">
-        <h4 class="text-sm font-bold text-stone-800 mb-3">댓글 <span id="detail-comment-count" class="text-amber-600">0</span></h4>
-        <div id="comment-list" class="space-y-2.5 mb-4"></div>
-        <div class="flex gap-2">
-          <input id="comment-input" type="text" placeholder="따뜻한 댓글을 남겨주세요..." class="flex-1 border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500" onkeypress="if(event.key==='Enter') addComment()" />
-          <button onclick="addComment()" class="bg-stone-800 hover:bg-stone-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">등록</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 글쓰기 모달 -->
-  <div id="write-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-20">
-    <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-xl">
-      <h2 class="text-lg font-bold mb-4">새 글 작성하기</h2>
-      
-      <!-- 동물 + 게시판 2단 선택 -->
-      <div class="grid grid-cols-2 gap-2 mb-3">
-        <select id="post-pet" class="border border-stone-300 rounded-lg p-2.5 text-sm bg-white">
-          <option value="강아지">댕댕이</option>
-          <option value="고양이">냥이</option>
-          <option value="공통">댕냥공통</option>
-        </select>
-        <select id="post-category" class="border border-stone-300 rounded-lg p-2.5 text-sm bg-white">
-          <option value="자유게시판">자유게시판</option>
-          <option value="사료·용품 후기">사료·용품 후기</option>
-          <option value="중고·나눔">중고·나눔</option>
-          <option value="병원정보">병원정보</option>
-        </select>
-      </div>
-
-      <input id="post-title" type="text" placeholder="제목을 입력하세요" class="w-full border border-stone-300 rounded-lg p-2.5 text-sm mb-3" />
-      <textarea id="post-content" rows="4" placeholder="반려동물 이야기, 솔직 후기, 병원 정보를 공유해 주세요." class="w-full border border-stone-300 rounded-lg p-2.5 text-sm mb-3"></textarea>
-      
-      <!-- 사진 업로드 영역 -->
-      <div class="mb-4">
-        <label class="block text-xs font-semibold text-stone-600 mb-1.5">📷 사진 첨부 (선택)</label>
-        <input id="post-image" type="file" accept="image/*" onchange="previewImage(event)" class="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 cursor-pointer" />
-        <img id="image-preview" class="hidden mt-2.5 w-full h-36 object-cover rounded-lg border border-stone-
+    <div
