@@ -3,16 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>멍냥동네 - 우리 동네 반려동물 종합 커뮤니티</title>
+  <title>댕냥동네 - 우리 동네 반려동물 종합 커뮤니티</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-stone-50 text-stone-800 font-sans">
   <!-- 상단 네비게이션 -->
   <header class="bg-white border-b border-stone-200 sticky top-0 z-10">
-    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-      <div onclick="resetFilters()" class="flex items-center gap-2 cursor-pointer">
-        <span class="text-2xl">🐾</span>
-        <span class="font-bold text-xl text-amber-600 tracking-tight">멍냥동네</span>
+    <div class="max-w-3xl mx-auto px-4 h-15 py-2.5 flex items-center justify-between">
+      <div onclick="resetFilters()" class="flex items-center gap-2.5 cursor-pointer group">
+        <!-- 커스텀 댕냥 마스코트 로고 SVG -->
+        <div class="flex items-center -space-x-2">
+          <!-- 댕댕이 마스코트 -->
+          <svg class="w-9 h-9 drop-shadow-sm group-hover:-translate-y-0.5 transition" viewBox="0 0 64 64" fill="none">
+            <ellipse cx="14" cy="30" rx="7" ry="13" transform="rotate(18 14 30)" fill="#D97706"/>
+            <ellipse cx="50" cy="30" rx="7" ry="13" transform="rotate(-18 50 30)" fill="#D97706"/>
+            <circle cx="32" cy="34" r="20" fill="#FDE68A" stroke="#F59E0B" stroke-width="2"/>
+            <ellipse cx="32" cy="39" rx="9" ry="7" fill="#FFFBEB"/>
+            <circle cx="24" cy="31" r="2.6" fill="#292524"/>
+            <circle cx="40" cy="31" r="2.6" fill="#292524"/>
+            <circle cx="24.8" cy="30.2" r="0.9" fill="#FFFFFF"/>
+            <circle cx="40.8" cy="30.2" r="0.9" fill="#FFFFFF"/>
+            <ellipse cx="32" cy="36.5" rx="3.2" ry="2.2" fill="#292524"/>
+            <path d="M29 40.5C30.5 42.2 33.5 42.2 35 40.5" stroke="#292524" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="19" cy="36" r="2.5" fill="#FCA5A5" opacity="0.7"/>
+            <circle cx="45" cy="36" r="2.5" fill="#FCA5A5" opacity="0.7"/>
+          </svg>
+          <!-- 냥이 마스코트 -->
+          <svg class="w-9 h-9 drop-shadow-sm group-hover:-translate-y-0.5 transition" viewBox="0 0 64 64" fill="none">
+            <path d="M14 26L17 10L29 20Z" fill="#FDBA74" stroke="#FB923C" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M50 26L47 10L35 20Z" fill="#FDBA74" stroke="#FB923C" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M17 23L19 14L26 20Z" fill="#FDA4AF"/>
+            <path d="M47 23L45 14L38 20Z" fill="#FDA4AF"/>
+            <ellipse cx="32" cy="35" rx="20" ry="18" fill="#FFF7ED" stroke="#FB923C" stroke-width="2"/>
+            <circle cx="24" cy="33" r="2.6" fill="#292524"/>
+            <circle cx="40" cy="33" r="2.6" fill="#292524"/>
+            <circle cx="24.8" cy="32.2" r="0.9" fill="#FFFFFF"/>
+            <circle cx="40.8" cy="32.2" r="0.9" fill="#FFFFFF"/>
+            <path d="M30 37.5L34 37.5L32 39.5Z" fill="#FB7185"/>
+            <path d="M28 40.5C29.5 42 31.2 41.5 32 40C32.8 41.5 34.5 42 36 40.5" stroke="#292524" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="11" y1="34" x2="17" y2="35" stroke="#9A3412" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="11" y1="38" x2="17" y2="38" stroke="#9A3412" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="53" y1="34" x2="47" y2="35" stroke="#9A3412" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="53" y1="38" x2="47" y2="38" stroke="#9A3412" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="19" cy="37" r="2.5" fill="#FDA4AF" opacity="0.7"/>
+            <circle cx="45" cy="37" r="2.5" fill="#FDA4AF" opacity="0.7"/>
+          </svg>
+        </div>
+        <span class="font-extrabold text-xl text-amber-600 tracking-tight">댕냥동네</span>
       </div>
       <button onclick="openWriteModal()" class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-1.5 rounded-full transition shadow-sm">
         + 글쓰기
@@ -28,12 +65,41 @@
       <button onclick="filterCategory('병원정보', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap">병원정보</button>
     </nav>
 
-    <!-- 2차 하위 필터 칩 (전체 / 강아지 / 고양이) -->
+    <!-- 2차 하위 필터 칩 (전체 / 댕댕이 / 냥이) -->
     <div class="bg-stone-50/80">
       <div class="max-w-3xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto">
-        <button onclick="filterPet('전체', this)" class="pet-btn px-3 py-1 rounded-full text-xs font-semibold bg-stone-800 text-white transition whitespace-nowrap">전체 보기</button>
-        <button onclick="filterPet('강아지', this)" class="pet-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition whitespace-nowrap">🐶 강아지</button>
-        <button onclick="filterPet('고양이', this)" class="pet-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition whitespace-nowrap">🐱 고양이</button>
+        <button onclick="filterPet('전체', this)" class="pet-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-stone-800 text-white transition whitespace-nowrap flex items-center gap-1.5">
+          <span>전체 보기</span>
+        </button>
+        <button onclick="filterPet('강아지', this)" class="pet-btn px-3.5 py-1 rounded-full text-xs font-semibold bg-white text-stone-700 border border-stone-200 hover:border-amber-400 transition whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-5 h-5" viewBox="0 0 64 64" fill="none">
+            <ellipse cx="14" cy="30" rx="7" ry="13" transform="rotate(18 14 30)" fill="#D97706"/>
+            <ellipse cx="50" cy="30" rx="7" ry="13" transform="rotate(-18 50 30)" fill="#D97706"/>
+            <circle cx="32" cy="34" r="20" fill="#FDE68A" stroke="#F59E0B" stroke-width="2"/>
+            <ellipse cx="32" cy="39" rx="9" ry="7" fill="#FFFBEB"/>
+            <circle cx="24" cy="31" r="2.8" fill="#292524"/>
+            <circle cx="40" cy="31" r="2.8" fill="#292524"/>
+            <ellipse cx="32" cy="36.5" rx="3.2" ry="2.2" fill="#292524"/>
+            <path d="M29 40.5C30.5 42.2 33.5 42.2 35 40.5" stroke="#292524" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="19" cy="36" r="2.8" fill="#FCA5A5" opacity="0.8"/>
+            <circle cx="45" cy="36" r="2.8" fill="#FCA5A5" opacity="0.8"/>
+          </svg>
+          <span>댕댕이</span>
+        </button>
+        <button onclick="filterPet('고양이', this)" class="pet-btn px-3.5 py-1 rounded-full text-xs font-semibold bg-white text-stone-700 border border-stone-200 hover:border-rose-400 transition whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-5 h-5" viewBox="0 0 64 64" fill="none">
+            <path d="M14 26L17 10L29 20Z" fill="#FDBA74" stroke="#FB923C" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M50 26L47 10L35 20Z" fill="#FDBA74" stroke="#FB923C" stroke-width="2" stroke-linejoin="round"/>
+            <ellipse cx="32" cy="35" rx="20" ry="18" fill="#FFF7ED" stroke="#FB923C" stroke-width="2"/>
+            <circle cx="24" cy="33" r="2.8" fill="#292524"/>
+            <circle cx="40" cy="33" r="2.8" fill="#292524"/>
+            <path d="M30 37.5L34 37.5L32 39.5Z" fill="#FB7185"/>
+            <path d="M28 40.5C29.5 42 31.2 41.5 32 40C32.8 41.5 34.5 42 36 40.5" stroke="#292524" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="19" cy="37" r="2.8" fill="#FDA4AF" opacity="0.8"/>
+            <circle cx="45" cy="37" r="2.8" fill="#FDA4AF" opacity="0.8"/>
+          </svg>
+          <span>냥이</span>
+        </button>
       </div>
     </div>
   </header>
@@ -57,10 +123,7 @@
   <div id="detail-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-30">
     <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-xl">
       <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-1.5">
-          <span id="detail-pet" class="text-xs font-semibold px-2.5 py-1 rounded bg-stone-100 text-stone-700"></span>
-          <span id="detail-category" class="text-xs font-semibold px-2.5 py-1 rounded bg-amber-100 text-amber-800"></span>
-        </div>
+        <div id="detail-badges" class="flex items-center gap-1.5"></div>
         <button onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
       </div>
       <h2 id="detail-title" class="text-xl font-bold text-stone-900 mb-2"></h2>
@@ -101,9 +164,9 @@
       <!-- 동물 + 게시판 2단 선택 -->
       <div class="grid grid-cols-2 gap-2 mb-3">
         <select id="post-pet" class="border border-stone-300 rounded-lg p-2.5 text-sm bg-white">
-          <option value="강아지">🐶 강아지</option>
-          <option value="고양이">🐱 고양이</option>
-          <option value="공통">🐾 멍냥공통</option>
+          <option value="강아지">댕댕이</option>
+          <option value="고양이">냥이</option>
+          <option value="공통">댕냥공통</option>
         </select>
         <select id="post-category" class="border border-stone-300 rounded-lg p-2.5 text-sm bg-white">
           <option value="자유게시판">자유게시판</option>
@@ -135,6 +198,9 @@
     let currentCategory = '전체';
     let currentPet = '전체';
     let uploadedImageBase64 = '';
+
+    const dogMiniSvg = `<svg class="w-4 h-4 inline-block" viewBox="0 0 64 64" fill="none"><ellipse cx="14" cy="30" rx="7" ry="13" transform="rotate(18 14 30)" fill="#D97706"/><ellipse cx="50" cy="30" rx="7" ry="13" transform="rotate(-18 50 30)" fill="#D97706"/><circle cx="32" cy="34" r="20" fill="#FDE68A" stroke="#F59E0B" stroke-width="2"/><circle cx="24" cy="31" r="2.8" fill="#292524"/><circle cx="40" cy="31" r="2.8" fill="#292524"/><ellipse cx="32" cy="36.5" rx="3.2" ry="2.2" fill="#292524"/><circle cx="19" cy="36" r="2.8" fill="#FCA5A5"/></svg>`;
+    const catMiniSvg = `<svg class="w-4 h-4 inline-block" viewBox="0 0 64 64" fill="none"><path d="M14 26L17 10L29 20Z" fill="#FDBA74" stroke="#FB923C" stroke-width="2"/><path d="M50 26L47 10L35 20Z" fill="#FDBA74" stroke="#FB923C" stroke-width="2"/><ellipse cx="32" cy="35" rx="20" ry="18" fill="#FFF7ED" stroke="#FB923C" stroke-width="2"/><circle cx="24" cy="33" r="2.8" fill="#292524"/><circle cx="40" cy="33" r="2.8" fill="#292524"/><path d="M30 37.5L34 37.5L32 39.5Z" fill="#FB7185"/><circle cx="19" cy="37" r="2.8" fill="#FDA4AF"/></svg>`;
 
     const posts = [
       {
@@ -204,10 +270,14 @@
       }
     ];
 
-    function getPetBadge(pet) {
-      if (pet === '강아지') return '🐶 강아지';
-      if (pet === '고양이') return '🐱 고양이';
-      return '🐾 공통';
+    function getPetBadgeHtml(pet) {
+      if (pet === '강아지') {
+        return `<span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80">${dogMiniSvg} 댕댕이</span>`;
+      }
+      if (pet === '고양이') {
+        return `<span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80">${catMiniSvg} 냥이</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">${dogMiniSvg}${catMiniSvg} 공통</span>`;
     }
 
     function renderPosts() {
@@ -227,7 +297,7 @@
         <article onclick="openDetailModal(${p.id})" class="bg-white p-4 rounded-xl border border-stone-200 hover:border-amber-400 transition cursor-pointer flex justify-between gap-4">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5 mb-1.5 flex-wrap">
-              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/60">${getPetBadge(p.pet)}</span>
+              ${getPetBadgeHtml(p.pet)}
               <span class="text-xs font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600">${p.category}</span>
               <span class="text-xs text-stone-400 ml-1">${p.author} · ${p.time}</span>
             </div>
@@ -260,11 +330,11 @@
       currentPet = pet;
       document.querySelectorAll('.pet-btn').forEach(b => {
         b.classList.remove('bg-stone-800', 'text-white');
-        b.classList.add('bg-white', 'text-stone-600', 'border', 'border-stone-200');
+        b.classList.add('bg-white', 'text-stone-700', 'border', 'border-stone-200');
       });
       if (btn) {
         btn.classList.add('bg-stone-800', 'text-white');
-        btn.classList.remove('bg-white', 'text-stone-600', 'border', 'border-stone-200');
+        btn.classList.remove('bg-white', 'text-stone-700', 'border', 'border-stone-200');
       }
       renderPosts();
     }
@@ -274,14 +344,15 @@
       filterPet('전체', document.querySelector('.pet-btn'));
     }
 
-    // 상세 모달 열기
     function openDetailModal(id) {
       currentPostId = id;
       const post = posts.find(p => p.id === id);
       if (!post) return;
 
-      document.getElementById('detail-pet').textContent = getPetBadge(post.pet);
-      document.getElementById('detail-category').textContent = post.category;
+      document.getElementById('detail-badges').innerHTML = `
+        ${getPetBadgeHtml(post.pet)}
+        <span class="text-xs font-semibold px-2.5 py-1 rounded bg-stone-100 text-stone-700">${post.category}</span>
+      `;
       document.getElementById('detail-title').textContent = post.title;
       document.getElementById('detail-meta').textContent = `${post.author} · ${post.time}`;
       document.getElementById('detail-content').textContent = post.content;
@@ -344,7 +415,6 @@
       renderPosts();
     }
 
-    // 글쓰기 모달 & 사진 미리보기
     function openWriteModal() {
       uploadedImageBase64 = '';
       document.getElementById('post-image').value = '';
