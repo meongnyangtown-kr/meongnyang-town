@@ -179,4 +179,241 @@
     const likedPostIds = new Set();
 
     const posts = [
-      { id: 10, pet: '강아지', category: '멍냥스타', title: '월
+      { id: 10, pet: '강아지', category: '멍냥스타', title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶', content: '날씨 좋아서 한 시간 산책했더니 집에 오자마자 간식 달라고 윙크하네요!\n이번 달 1위 도전해 봅니다 ㅎㅎ', author: '찌니집사', time: '5분 전', likes: 34, image: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80', comments: [{ id: 201, author: '초코맘', text: '찌니 눈웃음 반칙이에요 ㅠㅠ 좋아요 누르고 갑니다!', time: '2분 전' }] },
+      { id: 11, pet: '고양이', category: '멍냥스타', title: '햇살 맛집에서 식빵 굽는 우리 치즈냥 ☀️', content: '오후 2시만 되면 베란다 햇빛 자리 딱 찾아가서 꼼짝도 안 해요.', author: '치즈냥집사', time: '18분 전', likes: 29, image: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80', comments: [] },
+      { id: 12, pet: '강아지', category: '멍냥스타', title: '새 옷 입고 꼬리 프로펠러 가동 중인 초코', content: '미용하고 새 옷 입혀놨더니 거울 보고 신났어요!', author: '초코맘', time: '40분 전', likes: 22, image: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80', comments: [] },
+      { id: 1, pet: '강아지', category: '병원정보', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', time: '1시간 전', likes: 14, image: 'https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80', comments: [{ id: 101, author: '초코맘', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
+      { id: 2, pet: '고양이', category: '사료·용품 후기', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', time: '2시간 전', likes: 18, image: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80', comments: [] },
+      { id: 4, pet: '강아지', category: '중고·나눔', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', time: '3시간 전', likes: 21, image: 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80', comments: [] }
+    ];
+
+    function getPerPage() {
+      return currentCategory === '멍냥스타' ? 9 : 10;
+    }
+
+    function goToPage(page, totalPages) {
+      if (page < 1 || page > totalPages) return;
+      currentPage = page;
+      renderPosts();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderPagination(totalItems) {
+      const bar = document.getElementById('pagination-bar');
+      const perPage = getPerPage();
+      const totalPages = Math.ceil(totalItems / perPage);
+
+      if (totalPages <= 1) {
+        bar.innerHTML = '';
+        return;
+      }
+
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const prevDisabled = currentPage === 1;
+      const nextDisabled = currentPage === totalPages;
+
+      let html = `
+        <button onclick="goToPage(${currentPage - 1}, ${totalPages})" ${prevDisabled ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold border ${prevDisabled ? 'border-stone-100 text-stone-300 cursor-not-allowed' : 'border-stone-200 bg-white text-stone-700 hover:border-amber-400'}">이전</button>
+      `;
+
+      for (let i = 1; i <= totalPages; i++) {
+        const active = i === currentPage;
+        html += `
+          <button onclick="goToPage(${i}, ${totalPages})" class="w-8 h-8 rounded-xl text-xs font-bold transition ${active ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-stone-600 border border-stone-200 hover:border-amber-400'}">${i}</button>
+        `;
+      }
+
+      html += `
+        <button onclick="goToPage(${currentPage + 1}, ${totalPages})" ${nextDisabled ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold border ${nextDisabled ? 'border-stone-100 text-stone-300 cursor-not-allowed' : 'border-stone-200 bg-white text-stone-700 hover:border-amber-400'}">다음</button>
+      `;
+
+      bar.innerHTML = html;
+    }
+
+    function renderRankingBoard() {
+      const board = document.getElementById('ranking-board');
+      const list = document.getElementById('ranking-list');
+      const showBoard = currentCategory === '전체' || currentCategory === '멍냥스타';
+      board.classList.toggle('hidden', !showBoard);
+      if (!showBoard) return;
+
+      const top3 = posts
+        .filter(p => p.category === '멍냥스타')
+        .sort((a, b) => b.likes - a.likes)
+        .slice(0, 3);
+
+      const medals = ['🥇 1위', '🥈 2위', '🥉 3위'];
+      list.innerHTML = top3.length ? top3.map((p, idx) => `
+        <div onclick="openDetailModal(${p.id})" class="flex items-center gap-2.5 p-2 rounded-xl border ${idx === 0 ? 'bg-amber-50/70 border-amber-300' : 'bg-stone-50 border-stone-200/70'} hover:border-amber-400 cursor-pointer transition">
+          <img src="${p.image || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=200&q=80'}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold ${idx === 0 ? 'text-amber-700' : 'text-stone-600'}">${medals[idx]}</span>
+              <span class="text-[11px] font-bold text-rose-500">❤️ ${p.likes}</span>
+            </div>
+            <p class="text-xs font-bold text-stone-900 truncate mt-0.5">${p.title}</p>
+            <span class="text-[11px] text-stone-400">${p.author}</span>
+          </div>
+        </div>
+      `).join('') : `<p class="col-span-3 text-xs text-stone-400 text-center py-2">아직 등록된 글이 없습니다. 첫 1위 주인공이 되어보세요!</p>`;
+    }
+
+    function renderAuthArea() {
+      const area = document.getElementById('auth-area');
+      area.innerHTML = currentUser
+        ? `<span class="text-xs font-bold text-stone-700 bg-amber-100/70 px-3 py-1 rounded-full">${currentUser.nickname}님</span><button onclick="logout()" class="text-xs text-stone-500 hover:text-stone-900 px-2">로그아웃</button>`
+        : `<button onclick="openAuthModal('login')" class="text-xs font-semibold text-stone-600 px-2.5 py-1.5">로그인</button><button onclick="openAuthModal('signup')" class="text-xs font-bold bg-stone-900 text-white px-3.5 py-1.5 rounded-full">회원가입</button>`;
+    }
+    function openAuthModal(m = 'login') { switchAuthMode(m); document.getElementById('auth-modal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+    function switchAuthMode(m) {
+      authMode = m; const isS = m === 'signup';
+      document.getElementById('signup-nickname-wrap').classList.toggle('hidden', !isS);
+      document.getElementById('auth-submit-btn').textContent = isS ? '회원가입 완료' : '로그인하기';
+      document.getElementById('tab-signup').className = isS ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
+      document.getElementById('tab-login').className = !isS ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
+    }
+    function handleAuthSubmit(e) { e.preventDefault(); const email = document.getElementById('auth-email').value.trim(); const nick = authMode === 'signup' ? document.getElementById('auth-nickname').value.trim() : email.split('@')[0]; currentUser = { email, nickname: nick, isAdmin: false }; closeAuthModal(); renderAuthArea(); }
+    function quickDemoLogin() { currentUser = { email: 'admin@daengnyang.kr', nickname: '운영자', isAdmin: true }; closeAuthModal(); renderAuthArea(); }
+    function logout() { currentUser = null; renderAuthArea(); if (currentPostId) openDetailModal(currentPostId); }
+    function canDelete(a) { return currentUser && (currentUser.isAdmin || currentUser.nickname === a); }
+    function getPetBadge(p) { return p === '강아지' ? '🐶 강아지' : p === '고양이' ? '🐱 고양이' : '🐾 공통'; }
+
+    function renderPosts() {
+      renderRankingBoard();
+      const list = document.getElementById('post-list');
+      const kw = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const sort = document.getElementById('sort-select')?.value || 'latest';
+      let filtered = posts.filter(p => (currentCategory === '전체' || p.category === currentCategory) && (currentPet === '전체' || p.pet === currentPet || p.pet === '공통') && (!kw || p.title.toLowerCase().includes(kw) || p.content.toLowerCase().includes(kw)));
+      if (sort === 'popular') filtered = [...filtered].sort((a, b) => b.likes - a.likes);
+
+      const perPage = getPerPage();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const startIdx = (currentPage - 1) * perPage;
+      const pagedItems = filtered.slice(startIdx, startIdx + perPage);
+
+      renderPagination(filtered.length);
+
+      if (currentCategory === '멍냥스타') {
+        list.className = 'grid grid-cols-2 sm:grid-cols-3 gap-3';
+        list.innerHTML = pagedItems.length ? pagedItems.map(p => `
+          <article onclick="openDetailModal(${p.id})" class="group relative aspect-square rounded-2xl overflow-hidden bg-stone-200 border border-stone-200/80 hover:border-amber-400 cursor-pointer shadow-sm">
+            <img src="${p.image || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=600&q=80'}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+            <span class="absolute top-2.5 left-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-stone-800">${getPetBadge(p.pet)}</span>
+            <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs font-bold">
+              <span class="truncate mr-2">${p.author}</span>
+              <span class="flex items-center gap-2 flex-shrink-0">
+                <span>❤️ ${p.likes}</span>
+                <span>💬 ${p.comments.length}</span>
+              </span>
+            </div>
+          </article>`).join('') : `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
+        return;
+      }
+
+      list.className = 'space-y-3';
+      list.innerHTML = pagedItems.length ? pagedItems.map(p => `
+        <article onclick="openDetailModal(${p.id})" class="bg-white p-4 rounded-2xl border border-stone-200/80 hover:border-amber-400 hover:shadow-sm transition cursor-pointer flex justify-between gap-4">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 mb-2 flex-wrap">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">${getPetBadge(p.pet)}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.category === '멍냥스타' ? 'bg-rose-50 text-rose-600' : 'bg-stone-100 text-stone-600'}">${p.category === '멍냥스타' ? '🏆멍냥스타' : p.category}</span>
+              <span class="text-xs text-stone-400 ml-1">${p.author} · ${p.time}</span>
+            </div>
+            <h3 class="font-bold text-base text-stone-900 mb-1 truncate">${p.title}</h3>
+            <p class="text-sm text-stone-500 line-clamp-2">${p.content}</p>
+            <div class="mt-3 text-xs font-medium text-stone-400 flex items-center gap-3">
+              <span class="text-rose-500 font-semibold">❤️ ${p.likes}</span>
+              <span>💬 ${p.comments.length}</span>
+            </div>
+          </div>
+          ${p.image ? `<img src="${p.image}" class="w-20 h-20 rounded-xl object-cover flex-shrink-0 self-center" />` : ''}
+        </article>`).join('') : `<div class="bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
+    }
+
+    function onFilterChange() {
+      currentPage = 1;
+      renderPosts();
+    }
+    function filterCategory(c, btn) {
+      currentCategory = c;
+      currentPage = 1;
+      document.querySelectorAll('.cat-btn').forEach(b => b.className = 'cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap');
+      if (btn) btn.className = 'cat-btn py-2.5 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap';
+      renderPosts();
+    }
+    function filterPet(p, btn) {
+      currentPet = p;
+      currentPage = 1;
+      document.querySelectorAll('.pet-btn').forEach(b => b.className = 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition');
+      if (btn) btn.className = 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white transition';
+      renderPosts();
+    }
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      currentPage = 1;
+      filterCategory('전체', document.querySelector('.cat-btn'));
+      filterPet('전체', document.querySelector('.pet-btn'));
+    }
+    function updateLikeButtonUI(postId) {
+      const btn = document.getElementById('like-btn');
+      const label = document.getElementById('like-btn-label');
+      const isLiked = likedPostIds.has(postId);
+      btn.className = isLiked
+        ? 'flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-rose-500 text-white text-sm font-bold shadow-sm transition'
+        : 'flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold transition';
+      label.textContent = isLiked ? '💖 공감완료' : '❤️ 공감해요';
+    }
+    function openDetailModal(id) {
+      currentPostId = id;
+      const p = posts.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('detail-pet').textContent = getPetBadge(p.pet);
+      document.getElementById('detail-category').textContent = p.category;
+      document.getElementById('detail-title').textContent = p.title;
+      document.getElementById('detail-meta').textContent = `${p.author} · ${p.time}`;
+      document.getElementById('detail-content').textContent = p.content;
+      document.getElementById('detail-likes').textContent = p.likes;
+      updateLikeButtonUI(id);
+      document.getElementById('detail-delete-btn').classList.toggle('hidden', !canDelete(p.author));
+      const iw = document.getElementById('detail-image-wrap');
+      if (p.image) { document.getElementById('detail-image').src = p.image; iw.classList.remove('hidden'); } else iw.classList.add('hidden');
+      renderComments(p);
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); currentPostId = null; }
+    function deleteCurrentPost() { if (!confirm('삭제하시겠습니까?')) return; const i = posts.findIndex(x => x.id === currentPostId); if (i > -1) posts.splice(i, 1); closeDetailModal(); renderPosts(); }
+    function toggleLike() {
+      const p = posts.find(x => x.id === currentPostId);
+      if (!p) return;
+      if (likedPostIds.has(p.id)) {
+        likedPostIds.delete(p.id);
+        p.likes = Math.max(0, p.likes - 1);
+      } else {
+        likedPostIds.add(p.id);
+        p.likes += 1;
+      }
+      document.getElementById('detail-likes').textContent = p.likes;
+      updateLikeButtonUI(p.id);
+      renderPosts();
+    }
+    function renderComments(p) { document.getElementById('detail-comment-count').textContent = p.comments.length; document.getElementById('comment-list').innerHTML = p.comments.length ? p.comments.map(c => `<div class="bg-stone-50 rounded-xl p-3 text-xs"><div class="flex justify-between mb-1"><span class="font-bold">${c.author}</span><div><span class="text-stone-400 mr-2">${c.time}</span>${canDelete(c.author) ? `<button onclick="deleteComment(${c.id})" class="text-rose-500">삭제</button>` : ''}</div></div><p class="text-stone-700">${c.text}</p></div>`).join('') : `<p class="text-xs text-stone-400">첫 댓글을 남겨보세요!</p>`; }
+    function addComment() { if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; } const inp = document.getElementById('comment-input'); const t = inp.value.trim(); if (!t) return; const p = posts.find(x => x.id === currentPostId); p.comments.push({ id: Date.now(), author: currentUser.nickname, text: t, time: '방금 전' }); inp.value = ''; renderComments(p); renderPosts(); }
+    function deleteComment(cid) { const p = posts.find(x => x.id === currentPostId); p.comments = p.comments.filter(c => c.id !== cid); renderComments(p); renderPosts(); }
+    function openWriteModal() {
+      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
+      uploadedImageBase64 = '';
+      document.getElementById('image-preview').classList.add('hidden');
+      if (currentCategory !== '전체') document.getElementById('post-category').value = currentCategory;
+      document.getElementById('write-modal').classList.remove('hidden');
+    }
+    function closeWriteModal() { document.getElementById('write-modal').classList.add('hidden'); }
+    function previewImage(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { uploadedImageBase64 = ev.target.result; const img = document.getElementById('image-preview'); img.src = uploadedImageBase64; img.classList.remove('hidden'); }; r.readAsDataURL(f); }
+    function addPost() { const title = document.getElementById('post-title').value.trim(), content = document.getElementById('post-content').value.trim(); if (!title || !content) return alert('제목과 내용을 입력하세요.'); posts.unshift({ id: Date.now(), pet: document.getElementById('post-pet').value, category: document.getElementById('post-category').value, title, content, author: currentUser.nickname, time: '방금 전', likes: 1, image: uploadedImageBase64, comments: [] }); document.getElementById('post-title').value = ''; document.getElementById('post-content').value = ''; currentPage = 1; closeWriteModal(); renderPosts(); }
+    renderAuthArea(); renderPosts();
+  </script>
+</body>
+</html>
