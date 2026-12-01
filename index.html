@@ -6,141 +6,119 @@
   <title>댕냥동네 - 우리 동네 반려동물 종합 커뮤니티</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-stone-50 text-stone-800 font-sans">
+<body class="bg-[#FAF8F5] text-stone-800 font-sans">
   <!-- 상단 네비게이션 -->
-  <header class="bg-white border-b border-stone-200 sticky top-0 z-10">
+  <header class="bg-white/95 backdrop-blur border-b border-stone-200/80 sticky top-0 z-10">
     <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
       <div onclick="resetFilters()" class="flex items-center gap-2 cursor-pointer">
-        <span class="text-2xl">🐾</span>
-        <span class="font-bold text-xl text-amber-600 tracking-tight">댕냥동네</span>
+        <span class="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-lg">🐾</span>
+        <span class="font-extrabold text-xl text-stone-900 tracking-tight">댕냥<span class="text-amber-500">동네</span></span>
       </div>
-
-      <!-- 우측 상단 로그인 / 회원가입 영역 -->
       <div id="auth-area" class="flex items-center gap-2"></div>
     </div>
 
-    <!-- 1차 상위 카테고리 탭 (게시판) -->
-    <nav class="max-w-3xl mx-auto px-4 flex gap-6 text-sm font-medium overflow-x-auto border-b border-stone-100">
+    <!-- 1차 상위 카테고리 탭 -->
+    <nav class="max-w-3xl mx-auto px-4 flex gap-6 text-sm font-semibold overflow-x-auto border-b border-stone-100">
       <button onclick="filterCategory('전체', this)" class="cat-btn py-2.5 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap">전체</button>
-      <button onclick="filterCategory('자유게시판', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap">자유게시판</button>
-      <button onclick="filterCategory('사료·용품 후기', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap">사료·용품 후기</button>
-      <button onclick="filterCategory('중고·나눔', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap">중고·나눔</button>
-      <button onclick="filterCategory('병원정보', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-500 hover:text-stone-800 whitespace-nowrap">병원정보</button>
+      <button onclick="filterCategory('자유게시판', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">자유게시판</button>
+      <button onclick="filterCategory('사료·용품 후기', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">사료·용품 후기</button>
+      <button onclick="filterCategory('중고·나눔', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">중고·나눔</button>
+      <button onclick="filterCategory('병원정보', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">병원정보</button>
     </nav>
 
-    <!-- 2차 하위 필터 칩 (전체 / 강아지 / 고양이) -->
-    <div class="bg-stone-50/80">
-      <div class="max-w-3xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto">
-        <button onclick="filterPet('전체', this)" class="pet-btn px-3 py-1 rounded-full text-xs font-semibold bg-stone-800 text-white transition whitespace-nowrap">전체 보기</button>
-        <button onclick="filterPet('강아지', this)" class="pet-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition whitespace-nowrap">🐶 강아지</button>
-        <button onclick="filterPet('고양이', this)" class="pet-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition whitespace-nowrap">🐱 고양이</button>
+    <!-- 2차 하위 필터 + 검색/정렬 바 -->
+    <div class="bg-[#FAF8F5]/90 border-b border-stone-200/50">
+      <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <button onclick="filterPet('전체', this)" class="pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white transition">전체 보기</button>
+          <button onclick="filterPet('강아지', this)" class="pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition">🐶 강아지</button>
+          <button onclick="filterPet('고양이', this)" class="pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition">🐱 고양이</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="search-input" type="text" oninput="renderPosts()" placeholder="키워드 검색..." class="w-32 sm:w-44 bg-white border border-stone-200 rounded-full px-3 py-1 text-xs focus:outline-none focus:border-amber-500" />
+          <select id="sort-select" onchange="renderPosts()" class="bg-white border border-stone-200 rounded-full px-2.5 py-1 text-xs text-stone-600 focus:outline-none">
+            <option value="latest">최신순</option>
+            <option value="popular">공감순</option>
+          </select>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- 메인 콘텐츠 -->
   <main class="max-w-3xl mx-auto px-4 py-5 pb-24">
-    <!-- 상단 제휴/공지 배너 -->
-    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5 flex items-center justify-between">
+    <!-- 공지 배너 -->
+    <div class="bg-gradient-to-r from-amber-500 to-orange-400 text-white rounded-2xl p-4 mb-5 flex items-center justify-between shadow-sm">
       <div>
-        <span class="text-xs font-bold text-amber-700 bg-amber-200/60 px-2 py-0.5 rounded">우리동네 소식</span>
-        <p class="text-sm font-semibold text-stone-800 mt-1">병원 영수증·아이 사진 후기 남기고 사료 샘플 나눔 받으세요!</p>
+        <span class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">우리동네 이벤트</span>
+        <p class="text-sm font-bold mt-1">병원 영수증·아이 사진 후기 남기고 사료 샘플 받으세요!</p>
       </div>
-      <span class="text-2xl">🎁</span>
+      <span class="text-3xl">🎁</span>
     </div>
 
-    <!-- 게시글 리스트 -->
     <div id="post-list" class="space-y-3"></div>
   </main>
 
-  <!-- 우측 하단 고정 플로팅 글쓰기 버튼 -->
+  <!-- 고정 플로팅 글쓰기 버튼 -->
   <button onclick="openWriteModal()" class="fixed bottom-6 right-6 z-[15] bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-bold px-5 py-3.5 rounded-full shadow-lg flex items-center gap-1.5 transition">
-    <span class="text-base leading-none">+</span>
+    <span class="text-lg leading-none">+</span>
     <span>글쓰기</span>
   </button>
 
-  <!-- 로그인 / 회원가입 모달 -->
+  <!-- 로그인/회원가입 모달 -->
   <div id="auth-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-40">
     <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl">
       <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-1.5">
-          <span class="text-xl">🐾</span>
-          <span class="font-bold text-lg text-amber-600">댕냥동네</span>
-        </div>
+        <span class="font-extrabold text-lg text-stone-900">🐾 댕냥동네</span>
         <button onclick="closeAuthModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
       </div>
-
-      <!-- 로그인 / 회원가입 탭 -->
       <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl mb-4 text-sm font-semibold">
-        <button id="tab-login" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-white text-stone-900 shadow-sm transition">로그인</button>
-        <button id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-stone-500 hover:text-stone-800 transition">회원가입</button>
+        <button id="tab-login" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-white text-stone-900 shadow-sm">로그인</button>
+        <button id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-stone-500">회원가입</button>
       </div>
-
       <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
         <div id="signup-nickname-wrap" class="hidden">
-          <label class="block text-xs font-semibold text-stone-600 mb-1">집사 닉네임</label>
-          <input id="auth-nickname" type="text" placeholder="예: 찌니집사" class="w-full border border-stone-300 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500" />
+          <input id="auth-nickname" type="text" placeholder="집사 닉네임 (예: 찌니집사)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-stone-600 mb-1">이메일</label>
-          <input id="auth-email" type="email" required placeholder="example@email.com" class="w-full border border-stone-300 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-stone-600 mb-1">비밀번호</label>
-          <input id="auth-password" type="password" required placeholder="6자 이상 입력" class="w-full border border-stone-300 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500" />
-        </div>
-        <button id="auth-submit-btn" type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold py-2.5 rounded-lg transition mt-2">
-          로그인하기
-        </button>
+        <input id="auth-email" type="email" required placeholder="이메일 주소" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+        <input id="auth-password" type="password" required placeholder="비밀번호 (6자 이상)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+        <button id="auth-submit-btn" type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold py-3 rounded-xl">로그인하기</button>
       </form>
-
-      <!-- 빠른 테스트 로그인 (추후 Supabase 연동 시 제거) -->
-      <div class="mt-4 pt-3 border-t border-stone-100 text-center">
-        <button type="button" onclick="quickDemoLogin()" class="text-xs text-stone-400 hover:text-amber-600 underline">
-          운영자 계정으로 바로 체험하기
-        </button>
+      <div class="mt-3 pt-3 border-t border-stone-100 text-center">
+        <button type="button" onclick="quickDemoLogin()" class="text-xs text-stone-400 hover:text-amber-600 underline">운영자 계정으로 바로 체험하기</button>
       </div>
     </div>
   </div>
 
-  <!-- 게시글 상세보기 & 댓글 모달 -->
+  <!-- 상세보기 모달 -->
   <div id="detail-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-30">
     <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-xl">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-1.5">
-          <span id="detail-pet" class="text-xs font-semibold px-2.5 py-1 rounded bg-stone-100 text-stone-700"></span>
-          <span id="detail-category" class="text-xs font-semibold px-2.5 py-1 rounded bg-amber-100 text-amber-800"></span>
+          <span id="detail-pet" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700"></span>
+          <span id="detail-category" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700"></span>
         </div>
         <div class="flex items-center gap-2">
-          <button id="detail-delete-btn" onclick="deleteCurrentPost()" class="hidden text-xs font-semibold text-rose-500 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 transition">삭제</button>
+          <button id="detail-delete-btn" onclick="deleteCurrentPost()" class="hidden text-xs font-semibold text-rose-500 px-2 py-1 rounded hover:bg-rose-50">삭제</button>
           <button onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
         </div>
       </div>
       <h2 id="detail-title" class="text-xl font-bold text-stone-900 mb-2"></h2>
       <div id="detail-meta" class="text-xs text-stone-400 mb-4 pb-3 border-b border-stone-100"></div>
-      
-      <!-- 상세 이미지 영역 -->
       <div id="detail-image-wrap" class="hidden mb-4">
-        <img id="detail-image" src="" alt="첨부사진" class="w-full max-h-80 object-cover rounded-xl border border-stone-200" />
+        <img id="detail-image" src="" class="w-full max-h-80 object-cover rounded-xl" />
       </div>
-
       <p id="detail-content" class="text-sm text-stone-700 leading-relaxed whitespace-pre-line mb-6"></p>
-
-      <!-- 공감 버튼 -->
       <div class="flex justify-center mb-6">
-        <button onclick="toggleLike()" class="flex items-center gap-1.5 px-4 py-2 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold transition">
-          <span>❤️ 공감해요</span>
-          <span id="detail-likes">0</span>
+        <button onclick="toggleLike()" class="flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold transition">
+          <span>❤️ 공감해요</span> <span id="detail-likes">0</span>
         </button>
       </div>
-
-      <!-- 댓글 영역 -->
       <div class="border-t border-stone-200 pt-4">
         <h4 class="text-sm font-bold text-stone-800 mb-3">댓글 <span id="detail-comment-count" class="text-amber-600">0</span></h4>
         <div id="comment-list" class="space-y-2.5 mb-4"></div>
         <div class="flex gap-2">
-          <input id="comment-input" type="text" placeholder="따뜻한 댓글을 남겨주세요..." class="flex-1 border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500" onkeypress="if(event.key==='Enter') addComment()" />
-          <button onclick="addComment()" class="bg-stone-800 hover:bg-stone-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">등록</button>
+          <input id="comment-input" type="text" placeholder="따뜻한 댓글을 남겨주세요..." class="flex-1 border border-stone-300 rounded-xl px-3 py-2 text-sm" onkeypress="if(event.key==='Enter') addComment()" />
+          <button onclick="addComment()" class="bg-stone-900 text-white text-sm font-semibold px-4 py-2 rounded-xl">등록</button>
         </div>
       </div>
     </div>
@@ -150,426 +128,101 @@
   <div id="write-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-20">
     <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-xl">
       <h2 class="text-lg font-bold mb-4">새 글 작성하기</h2>
-      
-      <!-- 동물 + 게시판 2단 선택 -->
       <div class="grid grid-cols-2 gap-2 mb-3">
-        <select id="post-pet" class="border border-stone-300 rounded-lg p-2.5 text-sm bg-white">
+        <select id="post-pet" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
           <option value="강아지">🐶 강아지</option>
           <option value="고양이">🐱 고양이</option>
           <option value="공통">🐾 멍냥공통</option>
         </select>
-        <select id="post-category" class="border border-stone-300 rounded-lg p-2.5 text-sm bg-white">
+        <select id="post-category" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
           <option value="자유게시판">자유게시판</option>
           <option value="사료·용품 후기">사료·용품 후기</option>
           <option value="중고·나눔">중고·나눔</option>
           <option value="병원정보">병원정보</option>
         </select>
       </div>
-
-      <input id="post-title" type="text" placeholder="제목을 입력하세요" class="w-full border border-stone-300 rounded-lg p-2.5 text-sm mb-3" />
-      <textarea id="post-content" rows="4" placeholder="반려동물 이야기, 솔직 후기, 병원 정보를 공유해 주세요." class="w-full border border-stone-300 rounded-lg p-2.5 text-sm mb-3"></textarea>
-      
-      <!-- 사진 업로드 영역 -->
+      <input id="post-title" type="text" placeholder="제목을 입력하세요" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3" />
+      <textarea id="post-content" rows="4" placeholder="반려동물 이야기, 솔직 후기, 병원 정보를 공유해 주세요." class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3"></textarea>
       <div class="mb-4">
         <label class="block text-xs font-semibold text-stone-600 mb-1.5">📷 사진 첨부 (선택)</label>
-        <input id="post-image" type="file" accept="image/*" onchange="previewImage(event)" class="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 cursor-pointer" />
-        <img id="image-preview" class="hidden mt-2.5 w-full h-36 object-cover rounded-lg border border-stone-200" />
+        <input id="post-image" type="file" accept="image/*" onchange="previewImage(event)" class="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-50 file:text-amber-700" />
+        <img id="image-preview" class="hidden mt-2.5 w-full h-36 object-cover rounded-xl" />
       </div>
-
       <div class="flex justify-end gap-2">
-        <button onclick="closeWriteModal()" class="px-4 py-2 text-sm text-stone-500 hover:bg-stone-100 rounded-lg">취소</button>
-        <button onclick="addPost()" class="px-4 py-2 text-sm bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg">등록하기</button>
+        <button onclick="closeWriteModal()" class="px-4 py-2 text-sm text-stone-500">취소</button>
+        <button onclick="addPost()" class="px-4 py-2 text-sm bg-amber-500 text-white font-bold rounded-xl">등록하기</button>
       </div>
     </div>
   </div>
 
   <script>
-    let currentPostId = null;
-    let currentCategory = '전체';
-    let currentPet = '전체';
-    let uploadedImageBase64 = '';
-    let authMode = 'login';
-    let currentUser = null; // { email, nickname, isAdmin }
-
+    let currentPostId = null, currentCategory = '전체', currentPet = '전체', uploadedImageBase64 = '', authMode = 'login', currentUser = null;
     const posts = [
-      {
-        id: 1,
-        pet: '강아지',
-        category: '병원정보',
-        title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다',
-        content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!',
-        author: '찌니집사',
-        time: '10분 전',
-        likes: 14,
-        image: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80',
-        comments: [
-          { id: 101, author: '초코맘', text: '좋은 정보 감사합니다! 혹시 주차장도 넓나요?', time: '5분 전' },
-          { id: 102, author: '찌니집사', text: '네 건물 뒤편에 6대 정도 댈 수 있어요!', time: '2분 전' }
-        ]
-      },
-      {
-        id: 2,
-        pet: '고양이',
-        category: '사료·용품 후기',
-        title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기',
-        content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.\n응고력도 단단해서 부스러기가 거의 안 남습니다.',
-        author: '치즈냥집사',
-        time: '25분 전',
-        likes: 18,
-        image: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80',
-        comments: [
-          { id: 103, author: '나비엄마', text: '저도 딱 이 비율 찾고 있었는데 정보 감사해요!', time: '12분 전' }
-        ]
-      },
-      {
-        id: 3,
-        pet: '강아지',
-        category: '사료·용품 후기',
-        title: '입 짧은 강아지 기호성 테스트 통과한 화식 후기',
-        content: '건사료랑 캔 다 거부하던 애가 이건 한 그릇 뚝딱 비우네요.\n성분표도 깔끔하고 변 상태도 좋아져서 정착하려고 합니다.',
-        author: '초코맘',
-        time: '32분 전',
-        likes: 9,
-        image: 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=600&q=80',
-        comments: []
-      },
-      {
-        id: 4,
-        pet: '강아지',
-        category: '중고·나눔',
-        title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요',
-        content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.\n유통기한 넉넉하고 직거래 원해요!',
-        author: '두류동산책러',
-        time: '1시간 전',
-        likes: 21,
-        image: 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80',
-        comments: []
-      },
-      {
-        id: 5,
-        pet: '고양이',
-        category: '병원정보',
-        title: '고양이 전문 대기실 따로 있는 친화 병원 추천해요',
-        content: '강아지 짖는 소리에 예민해서 병원 갈 때마다 스트레스 심했는데 여기는 고양이 전용 대기실이랑 진료실이 완전히 분리되어 있어요.',
-        author: '먼지집사',
-        time: '2시간 전',
-        likes: 27,
-        image: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80',
-        comments: []
-      }
+      { id: 1, pet: '강아지', category: '병원정보', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', time: '10분 전', likes: 14, image: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80', comments: [{ id: 101, author: '초코맘', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
+      { id: 2, pet: '고양이', category: '사료·용품 후기', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', time: '25분 전', likes: 18, image: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80', comments: [] },
+      { id: 3, pet: '강아지', category: '사료·용품 후기', title: '입 짧은 강아지 기호성 테스트 통과한 화식 후기', content: '건사료랑 캔 다 거부하던 애가 이건 한 그릇 뚝딱 비우네요.', author: '초코맘', time: '32분 전', likes: 9, image: 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=600&q=80', comments: [] },
+      { id: 4, pet: '강아지', category: '중고·나눔', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', time: '1시간 전', likes: 21, image: 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80', comments: [] },
+      { id: 5, pet: '고양이', category: '병원정보', title: '고양이 전문 대기실 따로 있는 친화 병원 추천해요', content: '강아지 짖는 소리에 예민해서 병원 갈 때마다 스트레스 심했는데 여기는 고양이 전용 대기실이 따로 있어요.', author: '먼지집사', time: '2시간 전', likes: 27, image: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80', comments: [] }
     ];
-
-    // 상단 로그인 상태 UI 렌더링
     function renderAuthArea() {
       const area = document.getElementById('auth-area');
-      if (currentUser) {
-        area.innerHTML = `
-          <span class="text-xs font-semibold text-stone-700 bg-stone-100 px-2.5 py-1 rounded-full">${currentUser.nickname}님</span>
-          <button onclick="logout()" class="text-xs font-medium text-stone-500 hover:text-stone-800 px-2 py-1">로그아웃</button>
-        `;
-      } else {
-        area.innerHTML = `
-          <button onclick="openAuthModal('login')" class="text-xs font-semibold text-stone-600 hover:text-stone-900 px-2.5 py-1.5 rounded-lg transition">로그인</button>
-          <button onclick="openAuthModal('signup')" class="text-xs font-semibold bg-stone-800 hover:bg-stone-900 text-white px-3 py-1.5 rounded-full transition">회원가입</button>
-        `;
-      }
+      area.innerHTML = currentUser
+        ? `<span class="text-xs font-bold text-stone-700 bg-amber-100/70 px-3 py-1 rounded-full">${currentUser.nickname}님</span><button onclick="logout()" class="text-xs text-stone-500 hover:text-stone-900 px-2">로그아웃</button>`
+        : `<button onclick="openAuthModal('login')" class="text-xs font-semibold text-stone-600 px-2.5 py-1.5">로그인</button><button onclick="openAuthModal('signup')" class="text-xs font-bold bg-stone-900 text-white px-3.5 py-1.5 rounded-full">회원가입</button>`;
     }
-
-    function openAuthModal(mode = 'login') {
-      switchAuthMode(mode);
-      document.getElementById('auth-modal').classList.remove('hidden');
+    function openAuthModal(m = 'login') { switchAuthMode(m); document.getElementById('auth-modal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+    function switchAuthMode(m) {
+      authMode = m; const isS = m === 'signup';
+      document.getElementById('signup-nickname-wrap').classList.toggle('hidden', !isS);
+      document.getElementById('auth-submit-btn').textContent = isS ? '회원가입 완료' : '로그인하기';
+      document.getElementById('tab-signup').className = isS ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
+      document.getElementById('tab-login').className = !isS ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
     }
-
-    function closeAuthModal() {
-      document.getElementById('auth-modal').classList.add('hidden');
-    }
-
-    function switchAuthMode(mode) {
-      authMode = mode;
-      const isSignup = mode === 'signup';
-      document.getElementById('signup-nickname-wrap').classList.toggle('hidden', !isSignup);
-      document.getElementById('auth-nickname').required = isSignup;
-      document.getElementById('auth-submit-btn').textContent = isSignup ? '회원가입 완료' : '로그인하기';
-
-      const loginTab = document.getElementById('tab-login');
-      const signupTab = document.getElementById('tab-signup');
-      if (isSignup) {
-        signupTab.classList.add('bg-white', 'text-stone-900', 'shadow-sm');
-        signupTab.classList.remove('text-stone-500');
-        loginTab.classList.remove('bg-white', 'text-stone-900', 'shadow-sm');
-        loginTab.classList.add('text-stone-500');
-      } else {
-        loginTab.classList.add('bg-white', 'text-stone-900', 'shadow-sm');
-        loginTab.classList.remove('text-stone-500');
-        signupTab.classList.remove('bg-white', 'text-stone-900', 'shadow-sm');
-        signupTab.classList.add('text-stone-500');
-      }
-    }
-
-    function handleAuthSubmit(e) {
-      e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value.trim();
-      if (password.length < 6) return alert('비밀번호는 6자 이상 입력해 주세요.');
-
-      let nickname = '';
-      if (authMode === 'signup') {
-        nickname = document.getElementById('auth-nickname').value.trim();
-        if (!nickname) return alert('닉네임을 입력해 주세요.');
-      } else {
-        nickname = email.split('@')[0];
-      }
-
-      currentUser = { email, nickname, isAdmin: false };
-      document.getElementById('auth-email').value = '';
-      document.getElementById('auth-password').value = '';
-      document.getElementById('auth-nickname').value = '';
-      closeAuthModal();
-      renderAuthArea();
-    }
-
-    function quickDemoLogin() {
-      currentUser = { email: 'admin@daengnyang.kr', nickname: '운영자', isAdmin: true };
-      closeAuthModal();
-      renderAuthArea();
-    }
-
-    function logout() {
-      currentUser = null;
-      renderAuthArea();
-      if (currentPostId) openDetailModal(currentPostId);
-    }
-
-    function canDelete(authorName) {
-      if (!currentUser) return false;
-      return currentUser.isAdmin || currentUser.nickname === authorName;
-    }
-
-    function getPetBadge(pet) {
-      if (pet === '강아지') return '🐶 강아지';
-      if (pet === '고양이') return '🐱 고양이';
-      return '🐾 공통';
-    }
-
+    function handleAuthSubmit(e) { e.preventDefault(); const email = document.getElementById('auth-email').value.trim(); const nick = authMode === 'signup' ? document.getElementById('auth-nickname').value.trim() : email.split('@')[0]; currentUser = { email, nickname: nick, isAdmin: false }; closeAuthModal(); renderAuthArea(); }
+    function quickDemoLogin() { currentUser = { email: 'admin@daengnyang.kr', nickname: '운영자', isAdmin: true }; closeAuthModal(); renderAuthArea(); }
+    function logout() { currentUser = null; renderAuthArea(); if (currentPostId) openDetailModal(currentPostId); }
+    function canDelete(a) { return currentUser && (currentUser.isAdmin || currentUser.nickname === a); }
+    function getPetBadge(p) { return p === '강아지' ? '🐶 강아지' : p === '고양이' ? '🐱 고양이' : '🐾 공통'; }
     function renderPosts() {
       const list = document.getElementById('post-list');
-      const filtered = posts.filter(p => {
-        const matchCat = currentCategory === '전체' || p.category === currentCategory;
-        const matchPet = currentPet === '전체' || p.pet === currentPet || p.pet === '공통';
-        return matchCat && matchPet;
-      });
-
-      if (filtered.length === 0) {
-        list.innerHTML = `<div class="bg-white rounded-xl border border-stone-200 p-10 text-center text-sm text-stone-400">해당 조건에 등록된 게시글이 아직 없습니다. 첫 글을 남겨보세요!</div>`;
-        return;
-      }
-
-      list.innerHTML = filtered.map(p => `
-        <article onclick="openDetailModal(${p.id})" class="bg-white p-4 rounded-xl border border-stone-200 hover:border-amber-400 transition cursor-pointer flex justify-between gap-4">
+      const kw = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const sort = document.getElementById('sort-select')?.value || 'latest';
+      let filtered = posts.filter(p => (currentCategory === '전체' || p.category === currentCategory) && (currentPet === '전체' || p.pet === currentPet || p.pet === '공통') && (!kw || p.title.toLowerCase().includes(kw) || p.content.toLowerCase().includes(kw)));
+      if (sort === 'popular') filtered = [...filtered].sort((a, b) => b.likes - a.likes);
+      list.innerHTML = filtered.length ? filtered.map(p => `
+        <article onclick="openDetailModal(${p.id})" class="bg-white p-4 rounded-2xl border border-stone-200/80 hover:border-amber-400 hover:shadow-sm transition cursor-pointer flex justify-between gap-4">
           <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5 mb-1.5 flex-wrap">
-              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/60">${getPetBadge(p.pet)}</span>
-              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-stone-100 text-stone-600">${p.category}</span>
+            <div class="flex items-center gap-1.5 mb-2 flex-wrap">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">${getPetBadge(p.pet)}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">${p.category}</span>
               <span class="text-xs text-stone-400 ml-1">${p.author} · ${p.time}</span>
             </div>
             <h3 class="font-bold text-base text-stone-900 mb-1 truncate">${p.title}</h3>
-            <p class="text-sm text-stone-600 line-clamp-2">${p.content}</p>
-            <div class="mt-3 text-xs text-stone-400 flex items-center gap-3">
-              <span>❤️ 공감 ${p.likes}</span>
-              <span>💬 댓글 ${p.comments.length}</span>
+            <p class="text-sm text-stone-500 line-clamp-2">${p.content}</p>
+            <div class="mt-3 text-xs font-medium text-stone-400 flex items-center gap-3">
+              <span class="text-rose-500">❤️ ${p.likes}</span>
+              <span>💬 ${p.comments.length}</span>
             </div>
           </div>
-          ${p.image ? `<img src="${p.image}" alt="썸네일" class="w-20 h-20 rounded-lg object-cover border border-stone-100 flex-shrink-0 self-center" />` : ''}
-        </article>
-      `).join('');
+          ${p.image ? `<img src="${p.image}" class="w-20 h-20 rounded-xl object-cover flex-shrink-0 self-center" />` : ''}
+        </article>`).join('') : `<div class="bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
     }
-
-    function filterCategory(category, btn) {
-      currentCategory = category;
-      document.querySelectorAll('.cat-btn').forEach(b => {
-        b.classList.remove('border-amber-500', 'text-amber-600');
-        b.classList.add('border-transparent', 'text-stone-500');
-      });
-      if (btn) {
-        btn.classList.add('border-amber-500', 'text-amber-600');
-        btn.classList.remove('border-transparent', 'text-stone-500');
-      }
-      renderPosts();
-    }
-
-    function filterPet(pet, btn) {
-      currentPet = pet;
-      document.querySelectorAll('.pet-btn').forEach(b => {
-        b.classList.remove('bg-stone-800', 'text-white');
-        b.classList.add('bg-white', 'text-stone-600', 'border', 'border-stone-200');
-      });
-      if (btn) {
-        btn.classList.add('bg-stone-800', 'text-white');
-        btn.classList.remove('bg-white', 'text-stone-600', 'border', 'border-stone-200');
-      }
-      renderPosts();
-    }
-
-    function resetFilters() {
-      filterCategory('전체', document.querySelector('.cat-btn'));
-      filterPet('전체', document.querySelector('.pet-btn'));
-    }
-
-    // 상세 모달 열기
-    function openDetailModal(id) {
-      currentPostId = id;
-      const post = posts.find(p => p.id === id);
-      if (!post) return;
-
-      document.getElementById('detail-pet').textContent = getPetBadge(post.pet);
-      document.getElementById('detail-category').textContent = post.category;
-      document.getElementById('detail-title').textContent = post.title;
-      document.getElementById('detail-meta').textContent = `${post.author} · ${post.time}`;
-      document.getElementById('detail-content').textContent = post.content;
-      document.getElementById('detail-likes').textContent = post.likes;
-
-      const delBtn = document.getElementById('detail-delete-btn');
-      delBtn.classList.toggle('hidden', !canDelete(post.author));
-
-      const imgWrap = document.getElementById('detail-image-wrap');
-      const imgEl = document.getElementById('detail-image');
-      if (post.image) {
-        imgEl.src = post.image;
-        imgWrap.classList.remove('hidden');
-      } else {
-        imgWrap.classList.add('hidden');
-      }
-
-      renderComments(post);
-      document.getElementById('detail-modal').classList.remove('hidden');
-    }
-
-    function closeDetailModal() {
-      document.getElementById('detail-modal').classList.add('hidden');
-      currentPostId = null;
-    }
-
-    function deleteCurrentPost() {
-      if (!confirm('이 게시글을 삭제하시겠습니까?')) return;
-      const idx = posts.findIndex(p => p.id === currentPostId);
-      if (idx > -1) posts.splice(idx, 1);
-      closeDetailModal();
-      renderPosts();
-    }
-
-    function toggleLike() {
-      const post = posts.find(p => p.id === currentPostId);
-      if (!post) return;
-      post.likes += 1;
-      document.getElementById('detail-likes').textContent = post.likes;
-      renderPosts();
-    }
-
-    function renderComments(post) {
-      document.getElementById('detail-comment-count').textContent = post.comments.length;
-      const list = document.getElementById('comment-list');
-      if (post.comments.length === 0) {
-        list.innerHTML = `<p class="text-xs text-stone-400 py-2">아직 댓글이 없습니다. 첫 댓글을 남겨보세요!</p>`;
-        return;
-      }
-      list.innerHTML = post.comments.map(c => `
-        <div class="bg-stone-50 rounded-lg p-3 text-sm">
-          <div class="flex justify-between items-center mb-1">
-            <span class="font-semibold text-xs text-stone-800">${c.author}</span>
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] text-stone-400">${c.time}</span>
-              ${canDelete(c.author) ? `<button onclick="deleteComment(${c.id})" class="text-[11px] text-rose-500 hover:underline">삭제</button>` : ''}
-            </div>
-          </div>
-          <p class="text-stone-700 text-xs">${c.text}</p>
-        </div>
-      `).join('');
-    }
-
-    function addComment() {
-      if (!currentUser) {
-        alert('댓글을 작성하려면 먼저 로그인해 주세요.');
-        openAuthModal('login');
-        return;
-      }
-      const input = document.getElementById('comment-input');
-      const text = input.value.trim();
-      if (!text) return;
-      const post = posts.find(p => p.id === currentPostId);
-      if (!post) return;
-
-      post.comments.push({ id: Date.now(), author: currentUser.nickname, text, time: '방금 전' });
-      input.value = '';
-      renderComments(post);
-      renderPosts();
-    }
-
-    function deleteComment(commentId) {
-      const post = posts.find(p => p.id === currentPostId);
-      if (!post) return;
-      post.comments = post.comments.filter(c => c.id !== commentId);
-      renderComments(post);
-      renderPosts();
-    }
-
-    // 글쓰기 모달 & 사진 미리보기
-    function openWriteModal() {
-      if (!currentUser) {
-        alert('글을 작성하려면 먼저 로그인해 주세요.');
-        openAuthModal('login');
-        return;
-      }
-      uploadedImageBase64 = '';
-      document.getElementById('post-image').value = '';
-      document.getElementById('image-preview').classList.add('hidden');
-      document.getElementById('write-modal').classList.remove('hidden');
-    }
-
-    function closeWriteModal() {
-      document.getElementById('write-modal').classList.add('hidden');
-    }
-
-    function previewImage(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        uploadedImageBase64 = e.target.result;
-        const preview = document.getElementById('image-preview');
-        preview.src = uploadedImageBase64;
-        preview.classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function addPost() {
-      const pet = document.getElementById('post-pet').value;
-      const category = document.getElementById('post-category').value;
-      const title = document.getElementById('post-title').value.trim();
-      const content = document.getElementById('post-content').value.trim();
-      if (!title || !content) return alert('제목과 내용을 모두 입력해 주세요.');
-
-      posts.unshift({
-        id: Date.now(),
-        pet,
-        category,
-        title,
-        content,
-        author: currentUser ? currentUser.nickname : '운영자',
-        time: '방금 전',
-        likes: 1,
-        image: uploadedImageBase64,
-        comments: []
-      });
-
-      document.getElementById('post-title').value = '';
-      document.getElementById('post-content').value = '';
-      closeWriteModal();
-      resetFilters();
-    }
-
-    renderAuthArea();
-    renderPosts();
+    function filterCategory(c, btn) { currentCategory = c; document.querySelectorAll('.cat-btn').forEach(b => b.className = 'cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap'); if (btn) btn.className = 'cat-btn py-2.5 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap'; renderPosts(); }
+    function filterPet(p, btn) { currentPet = p; document.querySelectorAll('.pet-btn').forEach(b => b.className = 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition'); if (btn) btn.className = 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white transition'; renderPosts(); }
+    function resetFilters() { document.getElementById('search-input').value = ''; filterCategory('전체', document.querySelector('.cat-btn')); filterPet('전체', document.querySelector('.pet-btn')); }
+    function openDetailModal(id) { currentPostId = id; const p = posts.find(x => x.id === id); if (!p) return; document.getElementById('detail-pet').textContent = getPetBadge(p.pet); document.getElementById('detail-category').textContent = p.category; document.getElementById('detail-title').textContent = p.title; document.getElementById('detail-meta').textContent = `${p.author} · ${p.time}`; document.getElementById('detail-content').textContent = p.content; document.getElementById('detail-likes').textContent = p.likes; document.getElementById('detail-delete-btn').classList.toggle('hidden', !canDelete(p.author)); const iw = document.getElementById('detail-image-wrap'); if (p.image) { document.getElementById('detail-image').src = p.image; iw.classList.remove('hidden'); } else iw.classList.add('hidden'); renderComments(p); document.getElementById('detail-modal').classList.remove('hidden'); }
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); currentPostId = null; }
+    function deleteCurrentPost() { if (!confirm('삭제하시겠습니까?')) return; const i = posts.findIndex(x => x.id === currentPostId); if (i > -1) posts.splice(i, 1); closeDetailModal(); renderPosts(); }
+    function toggleLike() { const p = posts.find(x => x.id === currentPostId); if (p) { p.likes++; document.getElementById('detail-likes').textContent = p.likes; renderPosts(); } }
+    function renderComments(p) { document.getElementById('detail-comment-count').textContent = p.comments.length; document.getElementById('comment-list').innerHTML = p.comments.length ? p.comments.map(c => `<div class="bg-stone-50 rounded-xl p-3 text-xs"><div class="flex justify-between mb-1"><span class="font-bold">${c.author}</span><div><span class="text-stone-400 mr-2">${c.time}</span>${canDelete(c.author) ? `<button onclick="deleteComment(${c.id})" class="text-rose-500">삭제</button>` : ''}</div></div><p class="text-stone-700">${c.text}</p></div>`).join('') : `<p class="text-xs text-stone-400">첫 댓글을 남겨보세요!</p>`; }
+    function addComment() { if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; } const inp = document.getElementById('comment-input'); const t = inp.value.trim(); if (!t) return; const p = posts.find(x => x.id === currentPostId); p.comments.push({ id: Date.now(), author: currentUser.nickname, text: t, time: '방금 전' }); inp.value = ''; renderComments(p); renderPosts(); }
+    function deleteComment(cid) { const p = posts.find(x => x.id === currentPostId); p.comments = p.comments.filter(c => c.id !== cid); renderComments(p); renderPosts(); }
+    function openWriteModal() { if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; } uploadedImageBase64 = ''; document.getElementById('image-preview').classList.add('hidden'); document.getElementById('write-modal').classList.remove('hidden'); }
+    function closeWriteModal() { document.getElementById('write-modal').classList.add('hidden'); }
+    function previewImage(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { uploadedImageBase64 = ev.target.result; const img = document.getElementById('image-preview'); img.src = uploadedImageBase64; img.classList.remove('hidden'); }; r.readAsDataURL(f); }
+    function addPost() { const title = document.getElementById('post-title').value.trim(), content = document.getElementById('post-content').value.trim(); if (!title || !content) return alert('제목과 내용을 입력하세요.'); posts.unshift({ id: Date.now(), pet: document.getElementById('post-pet').value, category: document.getElementById('post-category').value, title, content, author: currentUser.nickname, time: '방금 전', likes: 1, image: uploadedImageBase64, comments: [] }); document.getElementById('post-title').value = ''; document.getElementById('post-content').value = ''; closeWriteModal(); resetFilters(); }
+    renderAuthArea(); renderPosts();
   </script>
 </body>
 </html>
