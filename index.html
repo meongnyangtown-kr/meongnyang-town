@@ -151,7 +151,7 @@
         </select>
         <select id="post-category" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
           <option value="자유게시판">자유게시판</option>
-          <option value="이달의 댕냥스타">🏆 이달의 댕냥스타</option>
+          <option value="이달의 댕냥스타">🏆댕냥스타</option>
           <option value="사료·용품 후기">사료·용품 후기</option>
           <option value="중고·나눔">중고·나눔</option>
           <option value="병원정보">병원정보</option>
@@ -187,12 +187,12 @@
     function renderRankingBoard() {
       const board = document.getElementById('ranking-board');
       const list = document.getElementById('ranking-list');
-      const showBoard = currentCategory === '전체' || currentCategory === '이달의 댕냥스타';
+      const showBoard = currentCategory === '전체' || currentCategory === '댕냥스타';
       board.classList.toggle('hidden', !showBoard);
       if (!showBoard) return;
 
       const top3 = posts
-        .filter(p => p.category === '이달의 댕냥스타')
+        .filter(p => p.category === '댕냥스타')
         .sort((a, b) => b.likes - a.likes)
         .slice(0, 3);
 
