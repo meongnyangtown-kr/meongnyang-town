@@ -48,13 +48,13 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-5 pb-24">
-    <!-- 상단 이벤트 공지 배너 -->
-    <div onclick="filterCategory('멍냥스타', document.getElementById('contest-tab-btn'))" class="bg-gradient-to-r from-amber-500 to-orange-400 text-white rounded-2xl p-4 mb-4 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-105 transition">
+    <!-- 상단 게시판별 맞춤 공지 배너 (톤 통일) -->
+    <div id="notice-banner" onclick="handleNoticeBannerClick()" class="bg-gradient-to-r from-amber-500 to-orange-400 text-white rounded-2xl p-4 mb-4 flex items-center justify-between gap-3 shadow-sm transition">
       <div>
-        <span class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full"> 🏆 매월 이달의 멍냥스타</span>
-        <p class="text-sm font-bold mt-1">좋아요 1위 아이를 이달의 멍냥스타로 선정하고 명예 랭킹에 올려드려요! 👉</p>
+        <span id="notice-badge" class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">🐾 멍냥동네 공지</span>
+        <p id="notice-text" class="text-sm font-bold mt-1">우리 동네 집사님들 어서 오세요 🐾 오늘도 멍냥이들이랑 행복한 하루 보내세요!</p>
       </div>
-      <span class="text-3xl">👑</span>
+      <span id="notice-emoji" class="text-3xl flex-shrink-0">🏡</span>
     </div>
 
     <!-- 멍냥스타 실시간 TOP 3 랭킹 보드 -->
@@ -302,6 +302,45 @@
     let currentPostId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '';
     const likedPostIds = new Set();
 
+    const categoryNotices = {
+      '전체': {
+        badge: '🐾 멍냥동네 공지',
+        text: '우리 동네 집사님들 어서 오세요 🐾 오늘도 멍냥이들이랑 행복한 하루 보내세요!',
+        emoji: '🏡',
+        clickable: false
+      },
+      '자유게시판': {
+        badge: '☕ 자유게시판 안내',
+        text: '오늘 아이 뭐 했는지, 소소한 일상 수다 편하게 떨어요 ☕',
+        emoji: '💬',
+        clickable: false
+      },
+      '멍냥스타': {
+        badge: '🏆 매월 이달의 멍냥스타',
+        text: '매월 좋아요 1위 아이는 이달의 멍냥스타 명예 랭킹에 올라가요! 울 애기 예쁜 사진 잔뜩 자랑해 주세요 👑',
+        emoji: '👑',
+        clickable: false
+      },
+      '사료·용품 후기': {
+        badge: '👀 내돈내산 리얼 후기',
+        text: '내돈내산 사료·간식·모래 솔직 후기 같이 공유해요! 실패템 얘기해 주셔도 좋아요 👀',
+        emoji: '🛍️',
+        clickable: false
+      },
+      '중고·나눔': {
+        badge: '💛 동네 나눔·거래',
+        text: '안 쓰는 용품이나 남은 사료 동네 집사님들이랑 따뜻하게 나눠요 💛',
+        emoji: '🎁',
+        clickable: false
+      },
+      '병원정보': {
+        badge: '🏥 우리동네 병원정보',
+        text: '야간 진료나 과잉진료 없는 착한 병원 정보 같이 모아봐요 🏥',
+        emoji: '🩺',
+        clickable: false
+      }
+    };
+
     const posts = [
       { id: 10, pet: '강아지', category: '멍냥스타', region: '대구', title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶', content: '날씨 좋아서 한 시간 산책했더니 집에 오자마자 간식 달라고 윙크하네요!\n이번 달 1위 도전해 봅니다 ㅎㅎ', author: '찌니집사', avatar: '', time: '5분 전', likes: 34, images: ['https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 201, author: '초코맘', avatar: '', text: '찌니 눈웃음 반칙이에요 ㅠㅠ 좋아요 누르고 갑니다!', time: '2분 전' }] },
       { id: 11, pet: '고양이', category: '멍냥스타', region: '서울', title: '햇살 맛집에서 식빵 굽는 우리 치즈냥 ☀️', content: '오후 2시만 되면 베란다 햇빛 자리 딱 찾아가서 꼼짝도 안 해요.', author: '치즈냥집사', avatar: '', time: '18분 전', likes: 29, images: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80'], comments: [] },
@@ -310,6 +349,24 @@
       { id: 2, pet: '고양이', category: '사료·용품 후기', region: '전체', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', avatar: '', time: '2시간 전', likes: 18, images: ['https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80'], comments: [] },
       { id: 4, pet: '강아지', category: '중고·나눔', region: '대구', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: '', time: '3시간 전', likes: 21, images: ['https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'], comments: [] }
     ];
+
+    function renderNoticeBanner() {
+      const info = categoryNotices[currentCategory] || categoryNotices['전체'];
+      const banner = document.getElementById('notice-banner');
+      document.getElementById('notice-badge').textContent = info.badge;
+      document.getElementById('notice-text').textContent = info.text;
+      document.getElementById('notice-emoji').textContent = info.emoji;
+
+      const isContestShortcut = currentCategory === '전체';
+      banner.classList.toggle('cursor-pointer', isContestShortcut);
+      banner.classList.toggle('hover:brightness-105', isContestShortcut);
+    }
+
+    function handleNoticeBannerClick() {
+      if (currentCategory === '전체') {
+        filterCategory('멍냥스타', document.getElementById('contest-tab-btn'));
+      }
+    }
 
     function getPostImages(post) {
       if (Array.isArray(post.images) && post.images.length) return post.images;
@@ -698,6 +755,7 @@
     function getRegionBadge(r) { return (!r || r === '전체') ? '📍 전체' : `📍 ${r}`; }
 
     function renderPosts() {
+      renderNoticeBanner();
       renderRankingBoard();
       const list = document.getElementById('post-list');
       const kw = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
