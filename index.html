@@ -203,9 +203,7 @@
       </div>
       <h2 id="detail-title" class="text-xl font-bold text-stone-900 mb-2"></h2>
       <div id="detail-meta" class="text-xs text-stone-400 mb-4 pb-3 border-b border-stone-100 flex items-center gap-1.5"></div>
-      <div id="detail-image-wrap" class="hidden mb-4">
-        <img id="detail-image" src="" class="w-full max-h-80 object-cover rounded-xl" />
-      </div>
+      <div id="detail-images-wrap" class="hidden space-y-3 mb-4"></div>
       <p id="detail-content" class="text-sm text-stone-700 leading-relaxed whitespace-pre-line mb-6"></p>
       <div class="flex justify-center mb-6">
         <button id="like-btn" onclick="toggleLike()" class="flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold transition">
@@ -226,7 +224,10 @@
   <!-- 글쓰기 모달 -->
   <div id="write-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-20">
     <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-xl">
-      <h2 class="text-lg font-bold mb-4">새 글 작성하기</h2>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold">새 글 작성하기</h2>
+        <button type="button" onclick="closeWriteModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
+      </div>
       <div class="grid grid-cols-3 gap-2 mb-3">
         <select id="post-pet" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
           <option value="강아지">🐶 강아지</option>
@@ -257,29 +258,64 @@
       <input id="post-title" type="text" placeholder="제목을 입력하세요 (예: 우리 찌니 산책 후 꿀잠샷)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3" />
       <textarea id="post-content" rows="4" placeholder="반려동물 이야기, 사진 자랑, 후기를 공유해 주세요." class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3"></textarea>
       <div class="mb-4">
-        <label class="block text-xs font-semibold text-stone-600 mb-1.5">📷 사진 첨부 (멍냥스타는 사진 필수 추천!)</label>
-        <input id="post-image" type="file" accept="image/*" onchange="previewImage(event)" class="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-50 file:text-amber-700" />
-        <img id="image-preview" class="hidden mt-2.5 w-full h-36 object-cover rounded-xl" />
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-xs font-semibold text-stone-600">📷 사진 여러 장 첨부 (<span id="uploaded-image-count">0</span>/10장)</label>
+          <span class="text-[11px] text-stone-400">순서 이동 · 개별 삭제 가능</span>
+        </div>
+        <input id="post-image" type="file" accept="image/*" multiple onchange="handleWriteImages(event)" class="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-50 file:text-amber-700" />
+        <div id="write-image-list" class="hidden grid grid-cols-3 gap-2 mt-2.5"></div>
       </div>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeWriteModal()" class="px-4 py-2 text-sm text-stone-500">취소</button>
-        <button onclick="addPost()" class="px-4 py-2 text-sm bg-amber-500 text-white font-bold rounded-xl">등록하기</button>
+      <div class="flex items-center justify-between pt-2 border-t border-stone-100">
+        <button type="button" onclick="openPreviewModal()" class="px-3.5 py-2 text-xs font-bold rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 transition">👁️ 미리보기</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeWriteModal()" class="px-4 py-2 text-sm text-stone-500 hover:text-stone-800">취소</button>
+          <button type="button" onclick="addPost()" class="px-4 py-2 text-sm bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl">등록하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 글쓰기 미리보기 모달 -->
+  <div id="preview-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-30">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500 text-white">미리보기</span>
+          <span id="preview-pet" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700"></span>
+          <span id="preview-category" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700"></span>
+          <span id="preview-region" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700"></span>
+        </div>
+        <button type="button" onclick="closePreviewModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
+      </div>
+      <h2 id="preview-title" class="text-xl font-bold text-stone-900 mb-2"></h2>
+      <div id="preview-meta" class="text-xs text-stone-400 mb-4 pb-3 border-b border-stone-100 flex items-center gap-1.5"></div>
+      <p id="preview-content" class="text-sm text-stone-700 leading-relaxed whitespace-pre-line mb-4"></p>
+      <div id="preview-images-wrap" class="space-y-3 mb-5"></div>
+      <div class="flex items-center justify-between pt-3 border-t border-stone-100">
+        <button type="button" onclick="closePreviewModal()" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700">← 계속 수정하기</button>
+        <button type="button" onclick="publishFromPreview()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">이대로 등록하기</button>
       </div>
     </div>
   </div>
 
   <script>
-    let currentPostId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImageBase64 = '', authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '';
+    let currentPostId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '';
     const likedPostIds = new Set();
 
     const posts = [
-      { id: 10, pet: '강아지', category: '멍냥스타', region: '대구', title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶', content: '날씨 좋아서 한 시간 산책했더니 집에 오자마자 간식 달라고 윙크하네요!\n이번 달 1위 도전해 봅니다 ㅎㅎ', author: '찌니집사', avatar: '', time: '5분 전', likes: 34, image: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80', comments: [{ id: 201, author: '초코맘', avatar: '', text: '찌니 눈웃음 반칙이에요 ㅠㅠ 좋아요 누르고 갑니다!', time: '2분 전' }] },
-      { id: 11, pet: '고양이', category: '멍냥스타', region: '서울', title: '햇살 맛집에서 식빵 굽는 우리 치즈냥 ☀️', content: '오후 2시만 되면 베란다 햇빛 자리 딱 찾아가서 꼼짝도 안 해요.', author: '치즈냥집사', avatar: '', time: '18분 전', likes: 29, image: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80', comments: [] },
-      { id: 12, pet: '강아지', category: '멍냥스타', region: '경기', title: '새 옷 입고 꼬리 프로펠러 가동 중인 초코', content: '미용하고 새 옷 입혀놨더니 거울 보고 신났어요!', author: '초코맘', avatar: '', time: '40분 전', likes: 22, image: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80', comments: [] },
-      { id: 1, pet: '강아지', category: '병원정보', region: '대구', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', avatar: '', time: '1시간 전', likes: 14, image: 'https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80', comments: [{ id: 101, author: '초코맘', avatar: '', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
-      { id: 2, pet: '고양이', category: '사료·용품 후기', region: '전체', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', avatar: '', time: '2시간 전', likes: 18, image: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80', comments: [] },
-      { id: 4, pet: '강아지', category: '중고·나눔', region: '대구', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: '', time: '3시간 전', likes: 21, image: 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80', comments: [] }
+      { id: 10, pet: '강아지', category: '멍냥스타', region: '대구', title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶', content: '날씨 좋아서 한 시간 산책했더니 집에 오자마자 간식 달라고 윙크하네요!\n이번 달 1위 도전해 봅니다 ㅎㅎ', author: '찌니집사', avatar: '', time: '5분 전', likes: 34, images: ['https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 201, author: '초코맘', avatar: '', text: '찌니 눈웃음 반칙이에요 ㅠㅠ 좋아요 누르고 갑니다!', time: '2분 전' }] },
+      { id: 11, pet: '고양이', category: '멍냥스타', region: '서울', title: '햇살 맛집에서 식빵 굽는 우리 치즈냥 ☀️', content: '오후 2시만 되면 베란다 햇빛 자리 딱 찾아가서 꼼짝도 안 해요.', author: '치즈냥집사', avatar: '', time: '18분 전', likes: 29, images: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 12, pet: '강아지', category: '멍냥스타', region: '경기', title: '새 옷 입고 꼬리 프로펠러 가동 중인 초코', content: '미용하고 새 옷 입혀놨더니 거울 보고 신났어요!', author: '초코맘', avatar: '', time: '40분 전', likes: 22, images: ['https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 1, pet: '강아지', category: '병원정보', region: '대구', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', avatar: '', time: '1시간 전', likes: 14, images: ['https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 101, author: '초코맘', avatar: '', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
+      { id: 2, pet: '고양이', category: '사료·용품 후기', region: '전체', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', avatar: '', time: '2시간 전', likes: 18, images: ['https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 4, pet: '강아지', category: '중고·나눔', region: '대구', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: '', time: '3시간 전', likes: 21, images: ['https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'], comments: [] }
     ];
+
+    function getPostImages(post) {
+      if (Array.isArray(post.images) && post.images.length) return post.images;
+      if (post.image) return [post.image];
+      return [];
+    }
 
     function renderAuthorInline(name, avatar, sizeClass = 'w-5 h-5 text-[11px]') {
       const safeName = name || '집사';
@@ -371,9 +407,11 @@
         .slice(0, 3);
 
       const medals = ['🥇 1위', '🥈 2위', '🥉 3위'];
-      list.innerHTML = top3.length ? top3.map((p, idx) => `
+      list.innerHTML = top3.length ? top3.map((p, idx) => {
+        const thumb = getPostImages(p)[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=200&q=80';
+        return `
         <div onclick="openDetailModal(${p.id})" class="flex items-center gap-2.5 p-2 rounded-xl border ${idx === 0 ? 'bg-amber-50/70 border-amber-300' : 'bg-stone-50 border-stone-200/70'} hover:border-amber-400 cursor-pointer transition">
-          <img src="${p.image || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=200&q=80'}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+          <img src="${thumb}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-extrabold ${idx === 0 ? 'text-amber-700' : 'text-stone-600'}">${medals[idx]}</span>
@@ -386,7 +424,8 @@
             </div>
           </div>
         </div>
-      `).join('') : `<p class="col-span-3 text-xs text-stone-400 text-center py-2">아직 등록된 글이 없습니다. 첫 1위 주인공이 되어보세요!</p>`;
+      `;
+      }).join('') : `<p class="col-span-3 text-xs text-stone-400 text-center py-2">아직 등록된 글이 없습니다. 첫 1위 주인공이 되어보세요!</p>`;
     }
 
     function renderAuthArea() {
@@ -499,7 +538,6 @@
       currentUser.nickname = nextNick;
       currentUser.avatar = draftAvatarBase64 || '';
 
-      // 기존 게시글 및 댓글 작성자명·아바타 일괄 동기화
       posts.forEach(p => {
         if (p.author === prevNick || p.author === nextNick) {
           p.author = nextNick;
@@ -677,12 +715,16 @@
 
       if (currentCategory === '멍냥스타') {
         list.className = 'grid grid-cols-2 sm:grid-cols-3 gap-3';
-        list.innerHTML = pagedItems.length ? pagedItems.map(p => `
+        list.innerHTML = pagedItems.length ? pagedItems.map(p => {
+          const imgs = getPostImages(p);
+          const thumb = imgs[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=600&q=80';
+          return `
           <article onclick="openDetailModal(${p.id})" class="group relative aspect-square rounded-2xl overflow-hidden bg-stone-200 border border-stone-200/80 hover:border-amber-400 cursor-pointer shadow-sm">
-            <img src="${p.image || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=600&q=80'}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
             <span class="absolute top-2.5 left-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-stone-800">${getPetBadge(p.pet)}</span>
             <span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/55 text-white">${getRegionBadge(p.region)}</span>
+            ${imgs.length > 1 ? `<span class="absolute bottom-9 right-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/65 text-white">+${imgs.length - 1}장</span>` : ''}
             <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs font-bold">
               <div class="truncate mr-2">${renderAuthorInline(p.author, p.avatar, 'w-5 h-5 text-[11px]')}</div>
               <span class="flex items-center gap-2 flex-shrink-0">
@@ -690,12 +732,16 @@
                 <span>💬 ${p.comments.length}</span>
               </span>
             </div>
-          </article>`).join('') : `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
+          </article>`;
+        }).join('') : `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
         return;
       }
 
       list.className = 'space-y-3';
-      list.innerHTML = pagedItems.length ? pagedItems.map(p => `
+      list.innerHTML = pagedItems.length ? pagedItems.map(p => {
+        const imgs = getPostImages(p);
+        const thumb = imgs[0] || '';
+        return `
         <article onclick="openDetailModal(${p.id})" class="bg-white p-4 rounded-2xl border border-stone-200/80 hover:border-amber-400 hover:shadow-sm transition cursor-pointer flex justify-between gap-4">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5 mb-2 flex-wrap">
@@ -711,8 +757,14 @@
               <span>💬 ${p.comments.length}</span>
             </div>
           </div>
-          ${p.image ? `<img src="${p.image}" class="w-20 h-20 rounded-xl object-cover flex-shrink-0 self-center" />` : ''}
-        </article>`).join('') : `<div class="bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
+          ${thumb ? `
+            <div class="relative w-20 h-20 flex-shrink-0 self-center">
+              <img src="${thumb}" class="w-20 h-20 rounded-xl object-cover" />
+              ${imgs.length > 1 ? `<span class="absolute bottom-1 right-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-black/65 text-white">+${imgs.length - 1}</span>` : ''}
+            </div>
+          ` : ''}
+        </article>`;
+      }).join('') : `<div class="bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
     }
 
     function onFilterChange() {
@@ -761,8 +813,22 @@
       document.getElementById('detail-likes').textContent = p.likes;
       updateLikeButtonUI(id);
       document.getElementById('detail-delete-btn').classList.toggle('hidden', !canDelete(p.author));
-      const iw = document.getElementById('detail-image-wrap');
-      if (p.image) { document.getElementById('detail-image').src = p.image; iw.classList.remove('hidden'); } else iw.classList.add('hidden');
+
+      const imgs = getPostImages(p);
+      const iw = document.getElementById('detail-images-wrap');
+      if (imgs.length) {
+        iw.innerHTML = imgs.map((src, idx) => `
+          <div class="relative">
+            <img src="${src}" class="w-full max-h-96 object-cover rounded-xl border border-stone-100" />
+            ${imgs.length > 1 ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/55 text-white">${idx + 1} / ${imgs.length}</span>` : ''}
+          </div>
+        `).join('');
+        iw.classList.remove('hidden');
+      } else {
+        iw.innerHTML = '';
+        iw.classList.add('hidden');
+      }
+
       renderComments(p);
       document.getElementById('detail-modal').classList.remove('hidden');
     }
@@ -800,22 +866,159 @@
       renderPosts();
     }
     function deleteComment(cid) { const p = posts.find(x => x.id === currentPostId); p.comments = p.comments.filter(c => c.id !== cid); renderComments(p); renderPosts(); }
+
     function openWriteModal() {
       if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
-      uploadedImageBase64 = '';
-      document.getElementById('image-preview').classList.add('hidden');
+      uploadedImages = [];
+      document.getElementById('post-image').value = '';
+      renderWriteImageList();
       if (currentCategory !== '전체') document.getElementById('post-category').value = currentCategory;
       document.getElementById('post-region').value = '전체';
       document.getElementById('write-modal').classList.remove('hidden');
     }
-    function closeWriteModal() { document.getElementById('write-modal').classList.add('hidden'); }
-    function previewImage(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { uploadedImageBase64 = ev.target.result; const img = document.getElementById('image-preview'); img.src = uploadedImageBase64; img.classList.remove('hidden'); }; r.readAsDataURL(f); }
+
+    function closeWriteModal() {
+      closePreviewModal();
+      document.getElementById('write-modal').classList.add('hidden');
+    }
+
+    function handleWriteImages(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const remaining = 10 - uploadedImages.length;
+      if (remaining <= 0) {
+        alert('사진은 최대 10장까지 첨부할 수 있어요.');
+        e.target.value = '';
+        return;
+      }
+      const targetFiles = files.slice(0, remaining);
+      if (files.length > remaining) {
+        alert(`최대 10장까지 첨부 가능해서 ${remaining}장만 추가했어요.`);
+      }
+      targetFiles.forEach(file => {
+        resizeImageToDataUrl(file, 1000, dataUrl => {
+          uploadedImages.push(dataUrl);
+          renderWriteImageList();
+          if (!document.getElementById('preview-modal').classList.contains('hidden')) {
+            renderPreviewImages();
+          }
+        });
+      });
+      e.target.value = '';
+    }
+
+    function renderWriteImageList() {
+      const countEl = document.getElementById('uploaded-image-count');
+      const listEl = document.getElementById('write-image-list');
+      if (countEl) countEl.textContent = uploadedImages.length;
+      if (!listEl) return;
+
+      if (!uploadedImages.length) {
+        listEl.innerHTML = '';
+        listEl.classList.add('hidden');
+        return;
+      }
+
+      listEl.classList.remove('hidden');
+      listEl.innerHTML = uploadedImages.map((src, idx) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden border border-stone-200 bg-stone-100">
+          <img src="${src}" class="w-full h-full object-cover" />
+          <span class="absolute top-1 left-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-black/65 text-white">${idx + 1}</span>
+          <button type="button" onclick="removeWriteImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center">✕</button>
+          <div class="absolute bottom-1 inset-x-1 flex justify-between">
+            ${idx > 0 ? `<button type="button" onclick="moveWriteImage(${idx}, -1)" class="px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold">◀</button>` : `<span></span>`}
+            ${idx < uploadedImages.length - 1 ? `<button type="button" onclick="moveWriteImage(${idx}, 1)" class="px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold">▶</button>` : `<span></span>`}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function removeWriteImage(idx) {
+      uploadedImages.splice(idx, 1);
+      renderWriteImageList();
+      if (!document.getElementById('preview-modal').classList.contains('hidden')) {
+        renderPreviewImages();
+      }
+    }
+
+    function moveWriteImage(idx, dir) {
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= uploadedImages.length) return;
+      const temp = uploadedImages[idx];
+      uploadedImages[idx] = uploadedImages[targetIdx];
+      uploadedImages[targetIdx] = temp;
+      renderWriteImageList();
+      if (!document.getElementById('preview-modal').classList.contains('hidden')) {
+        renderPreviewImages();
+      }
+    }
+
+    function openPreviewModal() {
+      const pet = document.getElementById('post-pet').value;
+      const category = document.getElementById('post-category').value;
+      const region = document.getElementById('post-region').value;
+      const title = document.getElementById('post-title').value.trim();
+      const content = document.getElementById('post-content').value.trim();
+
+      document.getElementById('preview-pet').textContent = getPetBadge(pet);
+      document.getElementById('preview-category').textContent = category;
+      document.getElementById('preview-region').textContent = getRegionBadge(region);
+      document.getElementById('preview-title').textContent = title || '(제목을 아직 입력하지 않았어요)';
+      document.getElementById('preview-meta').innerHTML = `${renderAuthorInline(currentUser ? currentUser.nickname : '집사', currentUser ? currentUser.avatar : '', 'w-5 h-5 text-[11px]')}<span>· 방금 전 (미리보기)</span>`;
+      document.getElementById('preview-content').textContent = content || '(본문 내용을 아직 입력하지 않았어요)';
+
+      renderPreviewImages();
+      document.getElementById('preview-modal').classList.remove('hidden');
+    }
+
+    function renderPreviewImages() {
+      const wrap = document.getElementById('preview-images-wrap');
+      if (!wrap) return;
+      if (!uploadedImages.length) {
+        wrap.innerHTML = `<p class="text-xs text-stone-400 bg-stone-50 rounded-xl py-4 text-center">첨부된 사진이 없어요.</p>`;
+        return;
+      }
+      wrap.innerHTML = uploadedImages.map((src, idx) => `
+        <div class="relative rounded-xl overflow-hidden border border-stone-200">
+          <img src="${src}" class="w-full max-h-80 object-cover" />
+          <div class="absolute top-2.5 inset-x-2.5 flex items-center justify-between">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/60 text-white">${idx + 1}번 사진 / 총 ${uploadedImages.length}장</span>
+            <button type="button" onclick="removeWriteImage(${idx})" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/90 hover:bg-rose-600 text-white">이 사진 지우기</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function closePreviewModal() {
+      document.getElementById('preview-modal').classList.add('hidden');
+    }
+
+    function publishFromPreview() {
+      closePreviewModal();
+      addPost();
+    }
+
     function addPost() {
       const title = document.getElementById('post-title').value.trim(), content = document.getElementById('post-content').value.trim();
       if (!title || !content) return alert('제목과 내용을 입력하세요.');
-      posts.unshift({ id: Date.now(), pet: document.getElementById('post-pet').value, category: document.getElementById('post-category').value, region: document.getElementById('post-region').value, title, content, author: currentUser.nickname, avatar: currentUser.avatar || '', time: '방금 전', likes: 1, image: uploadedImageBase64, comments: [] });
+      posts.unshift({
+        id: Date.now(),
+        pet: document.getElementById('post-pet').value,
+        category: document.getElementById('post-category').value,
+        region: document.getElementById('post-region').value,
+        title,
+        content,
+        author: currentUser.nickname,
+        avatar: currentUser.avatar || '',
+        time: '방금 전',
+        likes: 1,
+        images: [...uploadedImages],
+        comments: []
+      });
       document.getElementById('post-title').value = '';
       document.getElementById('post-content').value = '';
+      uploadedImages = [];
+      renderWriteImageList();
       currentPage = 1;
       closeWriteModal();
       renderPosts();
