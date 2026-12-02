@@ -28,13 +28,26 @@
       <button onclick="filterCategory('병원정보', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">병원정보</button>
     </nav>
 
-    <!-- 2차 하위 필터 + 검색/정렬 바 -->
+    <!-- 2차 하위 필터 + 지역 빠른 필터 + 검색/정렬 바 -->
     <div class="bg-[#FAF8F5]/90 border-b border-stone-200/50">
       <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <button onclick="filterPet('전체', this)" class="pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white transition">전체 보기</button>
           <button onclick="filterPet('강아지', this)" class="pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition">🐶 강아지</button>
           <button onclick="filterPet('고양이', this)" class="pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition">🐱 고양이</button>
+          <select id="region-filter" onchange="onFilterChange()" class="bg-white border border-stone-200 hover:border-amber-400 rounded-full px-3 py-1.5 text-xs font-bold text-stone-700 focus:outline-none focus:border-amber-500">
+            <option value="전체">📍 전체 지역</option>
+            <option value="서울">📍 서울</option>
+            <option value="경기">📍 경기</option>
+            <option value="인천">📍 인천</option>
+            <option value="부산">📍 부산</option>
+            <option value="대구">📍 대구</option>
+            <option value="대전">📍 대전</option>
+            <option value="광주">📍 광주</option>
+            <option value="울산">📍 울산</option>
+            <option value="강원">📍 강원</option>
+            <option value="제주">📍 제주</option>
+          </select>
         </div>
         <div class="flex items-center gap-2">
           <input id="search-input" type="text" oninput="onFilterChange()" placeholder="키워드 검색..." class="w-32 sm:w-44 bg-white border border-stone-200 rounded-full px-3 py-1 text-xs focus:outline-none focus:border-amber-500" />
@@ -57,7 +70,7 @@
       <span id="notice-emoji" class="text-3xl flex-shrink-0">🏡</span>
     </div>
 
-    <!-- 멍냥스타 실시간 TOP 3 랭킹 보드 -->
+    <!-- 멍냥스타 실시간 TOP 3 랭킹 보드 + 지난달 1위 명예의 전당 -->
     <section id="ranking-board" class="bg-white border border-amber-200/80 rounded-2xl p-4 mb-5 shadow-sm">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-1.5">
@@ -67,6 +80,7 @@
         <span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">좋아요 순 자동집계</span>
       </div>
       <div id="ranking-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      <div id="hall-of-fame" class="mt-3 pt-3 border-t border-amber-100"></div>
     </section>
 
     <!-- 게시글 리스트 -->
@@ -118,7 +132,7 @@
         <button onclick="closeMyPageModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
       </div>
 
-      <!-- 1. 프로필 사진 + 닉네임 변경 -->
+      <!-- 1. 프로필 사진 + 닉네임 + 내 동네 설정 -->
       <form onsubmit="handleProfileSave(event)" class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 mb-4">
         <div class="flex items-center gap-4 mb-3">
           <div id="mypage-avatar-preview" class="w-16 h-16 rounded-full bg-amber-100 border-2 border-amber-300 overflow-hidden flex items-center justify-center text-2xl flex-shrink-0"></div>
@@ -135,6 +149,25 @@
               <button type="button" onclick="resetProfileAvatar()" class="text-xs font-semibold text-stone-500 hover:text-stone-800 px-2 py-1">기본 아이콘</button>
             </div>
           </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="mypage-region-select" class="block text-xs font-bold text-stone-700 mb-1">
+            📍 내 동네 <span class="text-stone-400 font-normal">(글쓰기 시 기본 지역으로 자동 선택)</span>
+          </label>
+          <select id="mypage-region-select" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+            <option value="전체">설정 안 함 (전체)</option>
+            <option value="서울">서울</option>
+            <option value="경기">경기</option>
+            <option value="인천">인천</option>
+            <option value="부산">부산</option>
+            <option value="대구">대구</option>
+            <option value="대전">대전</option>
+            <option value="광주">광주</option>
+            <option value="울산">울산</option>
+            <option value="강원">강원</option>
+            <option value="제주">제주</option>
+          </select>
         </div>
 
         <label for="mypage-nickname-input" class="block text-xs font-bold text-stone-700 mb-1">
@@ -190,13 +223,15 @@
   <!-- 상세보기 모달 -->
   <div id="detail-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-30">
     <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center justify-between mb-3 gap-2">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span id="detail-pet" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700"></span>
           <span id="detail-category" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700"></span>
           <span id="detail-region" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700"></span>
+          <span id="detail-share-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button id="detail-share-toggle-btn" type="button" onclick="toggleCurrentShareStatus()" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"></button>
           <button id="detail-delete-btn" onclick="deleteCurrentPost()" class="hidden text-xs font-semibold text-rose-500 px-2 py-1 rounded hover:bg-rose-50">삭제</button>
           <button onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
         </div>
@@ -234,7 +269,7 @@
           <option value="고양이">🐱 고양이</option>
           <option value="공통">🐾 멍냥공통</option>
         </select>
-        <select id="post-category" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
+        <select id="post-category" onchange="onWriteCategoryChange()" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
           <option value="자유게시판">자유게시판</option>
           <option value="멍냥스타">🏆멍냥스타</option>
           <option value="사료·용품 후기">사료·용품 후기</option>
@@ -253,6 +288,13 @@
           <option value="울산">울산</option>
           <option value="강원">강원</option>
           <option value="제주">제주</option>
+        </select>
+      </div>
+      <div id="write-share-wrap" class="hidden mb-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-2.5 flex items-center justify-between">
+        <span class="text-xs font-bold text-emerald-800">🎁 나눔·거래 상태</span>
+        <select id="post-share-status" class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1 text-xs font-bold text-stone-700">
+          <option value="나눔중">나눔중</option>
+          <option value="나눔완료">나눔완료</option>
         </select>
       </div>
       <input id="post-title" type="text" placeholder="제목을 입력하세요 (예: 우리 찌니 산책 후 꿀잠샷)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3" />
@@ -284,6 +326,7 @@
           <span id="preview-pet" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700"></span>
           <span id="preview-category" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700"></span>
           <span id="preview-region" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700"></span>
+          <span id="preview-share-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
         </div>
         <button type="button" onclick="closePreviewModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
       </div>
@@ -306,39 +349,44 @@
       '전체': {
         badge: '🐾 멍냥동네 공지',
         text: '우리 동네 집사님들 어서 오세요 🐾 오늘도 멍냥이들이랑 행복한 하루 보내세요!',
-        emoji: '🏡',
-        clickable: false
+        emoji: '🏡'
       },
       '자유게시판': {
         badge: '☕ 자유게시판 안내',
         text: '오늘 아이 뭐 했는지, 소소한 일상 수다 편하게 떨어요 ☕',
-        emoji: '💬',
-        clickable: false
+        emoji: '💬'
       },
       '멍냥스타': {
         badge: '🏆 매월 이달의 멍냥스타',
         text: '좋아요 1위 아이를 이달의 멍냥스타로 선정하고 명예 랭킹에 올려드려요! 👉',
-        emoji: '👑',
-        clickable: false
+        emoji: '👑'
       },
       '사료·용품 후기': {
         badge: '👀 내돈내산 리얼 후기',
         text: '내돈내산 사료·간식·모래 솔직 후기 같이 공유해요! 실패템 얘기해 주셔도 좋아요 👀',
-        emoji: '🛍️',
-        clickable: false
+        emoji: '🛍️'
       },
       '중고·나눔': {
         badge: '💛 동네 나눔·거래',
         text: '안 쓰는 용품이나 남은 사료 동네 집사님들이랑 따뜻하게 나눠요 💛',
-        emoji: '🎁',
-        clickable: false
+        emoji: '🎁'
       },
       '병원정보': {
         badge: '🏥 우리동네 병원정보',
         text: '야간 진료나 과잉진료 없는 착한 병원 정보 같이 모아봐요 🏥',
-        emoji: '🩺',
-        clickable: false
+        emoji: '🩺'
       }
+    };
+
+    const lastMonthWinner = {
+      monthLabel: '2026년 11월 1위',
+      postId: 10,
+      pet: '강아지',
+      region: '대구',
+      title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶',
+      author: '찌니집사',
+      likes: 68,
+      image: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=300&q=80'
     };
 
     const posts = [
@@ -347,8 +395,15 @@
       { id: 12, pet: '강아지', category: '멍냥스타', region: '경기', title: '새 옷 입고 꼬리 프로펠러 가동 중인 초코', content: '미용하고 새 옷 입혀놨더니 거울 보고 신났어요!', author: '초코맘', avatar: '', time: '40분 전', likes: 22, images: ['https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80'], comments: [] },
       { id: 1, pet: '강아지', category: '병원정보', region: '대구', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', avatar: '', time: '1시간 전', likes: 14, images: ['https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 101, author: '초코맘', avatar: '', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
       { id: 2, pet: '고양이', category: '사료·용품 후기', region: '전체', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', avatar: '', time: '2시간 전', likes: 18, images: ['https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80'], comments: [] },
-      { id: 4, pet: '강아지', category: '중고·나눔', region: '대구', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: '', time: '3시간 전', likes: 21, images: ['https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'], comments: [] }
+      { id: 4, pet: '강아지', category: '중고·나눔', region: '대구', shareStatus: '나눔중', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: '', time: '3시간 전', likes: 21, images: ['https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'], comments: [] }
     ];
+
+    function getShareBadgeHtml(post) {
+      if (!post || post.category !== '중고·나눔') return '';
+      const status = post.shareStatus || '나눔중';
+      const isDone = status === '나눔완료';
+      return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}">${status}</span>`;
+    }
 
     function renderNoticeBanner() {
       const info = categoryNotices[currentCategory] || categoryNotices['전체'];
@@ -454,6 +509,7 @@
     function renderRankingBoard() {
       const board = document.getElementById('ranking-board');
       const list = document.getElementById('ranking-list');
+      const hofBox = document.getElementById('hall-of-fame');
       const showBoard = currentCategory === '전체' || currentCategory === '멍냥스타';
       board.classList.toggle('hidden', !showBoard);
       if (!showBoard) return;
@@ -483,6 +539,31 @@
         </div>
       `;
       }).join('') : `<p class="col-span-3 text-xs text-stone-400 text-center py-2">아직 등록된 글이 없습니다. 첫 1위 주인공이 되어보세요!</p>`;
+
+      if (hofBox) {
+        const w = lastMonthWinner;
+        const linkedPost = posts.find(x => x.id === w.postId);
+        const winnerAuthor = linkedPost ? linkedPost.author : w.author;
+        const winnerAvatar = linkedPost ? linkedPost.avatar : '';
+        hofBox.innerHTML = `
+          <div ${linkedPost ? `onclick="openDetailModal(${w.postId})"` : ''} class="flex items-center justify-between gap-3 bg-gradient-to-r from-amber-50 to-orange-50/70 border border-amber-200/80 rounded-xl px-3 py-2 ${linkedPost ? 'cursor-pointer hover:border-amber-400' : ''} transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${w.image}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-amber-200" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-white">👑 지난달 1위 명예의 전당</span>
+                  <span class="text-[11px] font-semibold text-amber-800">${w.monthLabel}</span>
+                </div>
+                <p class="text-xs font-bold text-stone-900 truncate mt-0.5">${w.title}</p>
+              </div>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <div class="text-[11px] font-bold text-stone-700">${renderAuthorInline(winnerAuthor, winnerAvatar, 'w-4 h-4 text-[10px]')}</div>
+              <span class="text-[11px] font-bold text-rose-500">❤️ ${w.likes}</span>
+            </div>
+          </div>
+        `;
+      }
     }
 
     function renderAuthArea() {
@@ -515,13 +596,13 @@
         return;
       }
       const nick = authMode === 'signup' ? rawNick : email.split('@')[0];
-      currentUser = { email, nickname: nick, avatar: '', pets: [], isAdmin: false };
+      currentUser = { email, nickname: nick, avatar: '', favoriteRegion: '전체', pets: [], isAdmin: false };
       closeAuthModal();
       renderAuthArea();
     }
 
     function quickDemoLogin() {
-      currentUser = { email: 'admin@daengnyang.kr', nickname: '운영자', avatar: '', pets: [], isAdmin: true };
+      currentUser = { email: 'admin@daengnyang.kr', nickname: '운영자', avatar: '', favoriteRegion: '대구', pets: [], isAdmin: true };
       closeAuthModal();
       renderAuthArea();
     }
@@ -549,6 +630,7 @@
 
       document.getElementById('mypage-email').textContent = currentUser.email;
       document.getElementById('mypage-badge').textContent = currentUser.isAdmin ? '운영자 계정' : '집사 회원';
+      document.getElementById('mypage-region-select').value = currentUser.favoriteRegion || '전체';
       document.getElementById('mypage-nickname-input').value = currentUser.nickname;
       document.getElementById('mypage-avatar-input').value = '';
       renderAvatarBox(document.getElementById('mypage-avatar-preview'), draftAvatarBase64);
@@ -594,6 +676,7 @@
       const prevNick = currentUser.nickname;
       currentUser.nickname = nextNick;
       currentUser.avatar = draftAvatarBase64 || '';
+      currentUser.favoriteRegion = document.getElementById('mypage-region-select').value || '전체';
 
       posts.forEach(p => {
         if (p.author === prevNick || p.author === nextNick) {
@@ -614,7 +697,7 @@
       refreshActivityCountsAndList();
 
       const fb = document.getElementById('profile-feedback');
-      fb.textContent = '프로필(닉네임·사진)이 저장되고 기존 글·댓글에도 반영되었어요!';
+      fb.textContent = '프로필(닉네임·사진·내 동네)이 저장되고 기존 글·댓글에도 반영되었어요!';
       fb.classList.remove('hidden');
     }
 
@@ -759,8 +842,15 @@
       renderRankingBoard();
       const list = document.getElementById('post-list');
       const kw = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const regionVal = document.getElementById('region-filter')?.value || '전체';
       const sort = document.getElementById('sort-select')?.value || 'latest';
-      let filtered = posts.filter(p => (currentCategory === '전체' || p.category === currentCategory) && (currentPet === '전체' || p.pet === currentPet || p.pet === '공통') && (!kw || p.title.toLowerCase().includes(kw) || p.content.toLowerCase().includes(kw) || (p.region && p.region.toLowerCase().includes(kw))));
+
+      let filtered = posts.filter(p =>
+        (currentCategory === '전체' || p.category === currentCategory) &&
+        (currentPet === '전체' || p.pet === currentPet || p.pet === '공통') &&
+        (regionVal === '전체' || p.region === regionVal || p.region === '전체') &&
+        (!kw || p.title.toLowerCase().includes(kw) || p.content.toLowerCase().includes(kw) || (p.region && p.region.toLowerCase().includes(kw)))
+      );
       if (sort === 'popular') filtered = [...filtered].sort((a, b) => b.likes - a.likes);
 
       const perPage = getPerPage();
@@ -799,13 +889,15 @@
       list.innerHTML = pagedItems.length ? pagedItems.map(p => {
         const imgs = getPostImages(p);
         const thumb = imgs[0] || '';
+        const isShareDone = p.category === '중고·나눔' && p.shareStatus === '나눔완료';
         return `
-        <article onclick="openDetailModal(${p.id})" class="bg-white p-4 rounded-2xl border border-stone-200/80 hover:border-amber-400 hover:shadow-sm transition cursor-pointer flex justify-between gap-4">
+        <article onclick="openDetailModal(${p.id})" class="bg-white p-4 rounded-2xl border border-stone-200/80 hover:border-amber-400 hover:shadow-sm transition cursor-pointer flex justify-between gap-4 ${isShareDone ? 'opacity-80' : ''}">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5 mb-2 flex-wrap">
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">${getPetBadge(p.pet)}</span>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.category === '멍냥스타' ? 'bg-rose-50 text-rose-600' : 'bg-stone-100 text-stone-600'}">${p.category === '멍냥스타' ? '🏆멍냥스타' : p.category}</span>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">${getRegionBadge(p.region)}</span>
+              ${getShareBadgeHtml(p)}
               <span class="text-xs text-stone-500 ml-1 inline-flex items-center gap-1">${renderAuthorInline(p.author, p.avatar, 'w-5 h-5 text-[11px]')}<span>· ${p.time}</span></span>
             </div>
             <h3 class="font-bold text-base text-stone-900 mb-1 truncate">${p.title}</h3>
@@ -845,6 +937,7 @@
     }
     function resetFilters() {
       document.getElementById('search-input').value = '';
+      document.getElementById('region-filter').value = '전체';
       currentPage = 1;
       filterCategory('전체', document.querySelector('.cat-btn'));
       filterPet('전체', document.querySelector('.pet-btn'));
@@ -865,6 +958,25 @@
       document.getElementById('detail-pet').textContent = getPetBadge(p.pet);
       document.getElementById('detail-category').textContent = p.category;
       document.getElementById('detail-region').textContent = getRegionBadge(p.region);
+
+      const shareBadge = document.getElementById('detail-share-badge');
+      const shareToggleBtn = document.getElementById('detail-share-toggle-btn');
+      if (p.category === '중고·나눔') {
+        const status = p.shareStatus || '나눔중';
+        const isDone = status === '나눔완료';
+        shareBadge.textContent = status;
+        shareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}`;
+        if (canDelete(p.author)) {
+          shareToggleBtn.textContent = isDone ? '나눔중으로 변경' : '나눔완료 처리';
+          shareToggleBtn.classList.remove('hidden');
+        } else {
+          shareToggleBtn.classList.add('hidden');
+        }
+      } else {
+        shareBadge.classList.add('hidden');
+        shareToggleBtn.classList.add('hidden');
+      }
+
       document.getElementById('detail-title').textContent = p.title;
       document.getElementById('detail-meta').innerHTML = `${renderAuthorInline(p.author, p.avatar, 'w-5 h-5 text-[11px]')}<span>· ${p.time}</span>`;
       document.getElementById('detail-content').textContent = p.content;
@@ -889,6 +1001,13 @@
 
       renderComments(p);
       document.getElementById('detail-modal').classList.remove('hidden');
+    }
+    function toggleCurrentShareStatus() {
+      const p = posts.find(x => x.id === currentPostId);
+      if (!p || p.category !== '중고·나눔' || !canDelete(p.author)) return;
+      p.shareStatus = (p.shareStatus === '나눔완료') ? '나눔중' : '나눔완료';
+      openDetailModal(p.id);
+      renderPosts();
     }
     function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); currentPostId = null; }
     function deleteCurrentPost() { if (!confirm('삭제하시겠습니까?')) return; const i = posts.findIndex(x => x.id === currentPostId); if (i > -1) posts.splice(i, 1); closeDetailModal(); renderPosts(); }
@@ -925,13 +1044,20 @@
     }
     function deleteComment(cid) { const p = posts.find(x => x.id === currentPostId); p.comments = p.comments.filter(c => c.id !== cid); renderComments(p); renderPosts(); }
 
+    function onWriteCategoryChange() {
+      const cat = document.getElementById('post-category').value;
+      document.getElementById('write-share-wrap').classList.toggle('hidden', cat !== '중고·나눔');
+    }
+
     function openWriteModal() {
       if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
       uploadedImages = [];
       document.getElementById('post-image').value = '';
       renderWriteImageList();
       if (currentCategory !== '전체') document.getElementById('post-category').value = currentCategory;
-      document.getElementById('post-region').value = '전체';
+      document.getElementById('post-region').value = currentUser.favoriteRegion || '전체';
+      document.getElementById('post-share-status').value = '나눔중';
+      onWriteCategoryChange();
       document.getElementById('write-modal').classList.remove('hidden');
     }
 
@@ -1015,12 +1141,23 @@
       const pet = document.getElementById('post-pet').value;
       const category = document.getElementById('post-category').value;
       const region = document.getElementById('post-region').value;
+      const shareStatus = document.getElementById('post-share-status').value;
       const title = document.getElementById('post-title').value.trim();
       const content = document.getElementById('post-content').value.trim();
 
       document.getElementById('preview-pet').textContent = getPetBadge(pet);
       document.getElementById('preview-category').textContent = category;
       document.getElementById('preview-region').textContent = getRegionBadge(region);
+
+      const previewShareBadge = document.getElementById('preview-share-badge');
+      if (category === '중고·나눔') {
+        const isDone = shareStatus === '나눔완료';
+        previewShareBadge.textContent = shareStatus;
+        previewShareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}`;
+      } else {
+        previewShareBadge.classList.add('hidden');
+      }
+
       document.getElementById('preview-title').textContent = title || '(제목을 아직 입력하지 않았어요)';
       document.getElementById('preview-meta').innerHTML = `${renderAuthorInline(currentUser ? currentUser.nickname : '집사', currentUser ? currentUser.avatar : '', 'w-5 h-5 text-[11px]')}<span>· 방금 전 (미리보기)</span>`;
       document.getElementById('preview-content').textContent = content || '(본문 내용을 아직 입력하지 않았어요)';
@@ -1059,10 +1196,11 @@
     function addPost() {
       const title = document.getElementById('post-title').value.trim(), content = document.getElementById('post-content').value.trim();
       if (!title || !content) return alert('제목과 내용을 입력하세요.');
-      posts.unshift({
+      const category = document.getElementById('post-category').value;
+      const newPost = {
         id: Date.now(),
         pet: document.getElementById('post-pet').value,
-        category: document.getElementById('post-category').value,
+        category,
         region: document.getElementById('post-region').value,
         title,
         content,
@@ -1072,7 +1210,11 @@
         likes: 1,
         images: [...uploadedImages],
         comments: []
-      });
+      };
+      if (category === '중고·나눔') {
+        newPost.shareStatus = document.getElementById('post-share-status').value || '나눔중';
+      }
+      posts.unshift(newPost);
       document.getElementById('post-title').value = '';
       document.getElementById('post-content').value = '';
       uploadedImages = [];
