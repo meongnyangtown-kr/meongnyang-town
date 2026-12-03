@@ -61,6 +61,21 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-5 pb-24">
+    <!-- 신규 회원가입 직후 1회성 환영 & 마이페이지 설정 유도 배너 -->
+    <div id="onboarding-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 mb-3 flex items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-lg flex-shrink-0">🎉</span>
+        <div class="min-w-0">
+          <p id="onboarding-title" class="text-xs sm:text-sm font-extrabold text-stone-900 truncate"></p>
+          <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5">내 동네와 우리 아이 프로필을 등록하면 동네 소식을 더 편하게 볼 수 있어요.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <button type="button" onclick="openMyPageFromOnboarding()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-2 rounded-xl whitespace-nowrap transition">설정하러 가기 →</button>
+        <button type="button" onclick="dismissOnboardingBanner()" aria-label="안내 닫기" class="text-stone-400 hover:text-stone-700 text-base font-bold px-1.5 py-1">✕</button>
+      </div>
+    </div>
+
     <!-- 상단 게시판별 맞춤 공지 배너 (톤 통일) -->
     <div id="notice-banner" onclick="handleNoticeBannerClick()" class="bg-gradient-to-r from-amber-500 to-orange-400 text-white rounded-2xl p-4 mb-4 flex items-center justify-between gap-3 shadow-sm transition">
       <div>
@@ -462,6 +477,29 @@
       return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}">${status}</span>`;
     }
 
+    function renderOnboardingBanner() {
+      const banner = document.getElementById('onboarding-banner');
+      if (!banner) return;
+      const shouldShow = Boolean(currentUser && currentUser.needsProfileSetup);
+      banner.classList.toggle('hidden', !shouldShow);
+      if (shouldShow) {
+        document.getElementById('onboarding-title').textContent = `환영해요 ${currentUser.nickname}님! 내 동네와 우리 아이 프로필을 등록해 볼까요?`;
+      }
+    }
+
+    function dismissOnboardingBanner() {
+      if (currentUser) {
+        currentUser.needsProfileSetup = false;
+      }
+      renderOnboardingBanner();
+      renderAuthArea();
+    }
+
+    function openMyPageFromOnboarding() {
+      dismissOnboardingBanner();
+      openMyPageModal();
+    }
+
     function renderNoticeBanner() {
       const info = categoryNotices[currentCategory] || categoryNotices['전체'];
       const banner = document.getElementById('notice-banner');
@@ -633,6 +671,9 @@
       const badgeHtml = unread > 0
         ? `<span class="min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none shrink-0">${unread}</span>`
         : '';
+      const setupDotHtml = currentUser.needsProfileSetup
+        ? `<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0" title="프로필 설정 안내"></span>`
+        : '';
       area.innerHTML = `
         <button type="button" onclick="openMessageModal()" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-stone-700 bg-white hover:bg-amber-50 border border-stone-200 hover:border-amber-300 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
           <span>💌</span>
@@ -642,6 +683,7 @@
         <button type="button" onclick="openMyPageModal()" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-stone-800 bg-amber-100/80 hover:bg-amber-200/80 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
           <span>🏡</span>
           <span>마이페이지</span>
+          ${setupDotHtml}
         </button>
         <button type="button" onclick="logout()" class="text-[11px] sm:text-xs text-stone-500 hover:text-stone-900 px-1.5 py-1 whitespace-nowrap shrink-0">로그아웃</button>
       `;
@@ -892,21 +934,32 @@
       e.preventDefault();
       const email = document.getElementById('auth-email').value.trim();
       const rawNick = document.getElementById('auth-nickname').value.trim();
-      if (authMode === 'signup' && rawNick.length < 2) {
+      const isNewSignup = authMode === 'signup';
+      if (isNewSignup && rawNick.length < 2) {
         alert('닉네임은 2자 이상 입력해 주세요.');
         return;
       }
-      const nick = authMode === 'signup' ? rawNick : email.split('@')[0];
-      currentUser = { email, nickname: nick, avatar: '', favoriteRegion: '전체', pets: [], isAdmin: false };
+      const nick = isNewSignup ? rawNick : email.split('@')[0];
+      currentUser = {
+        email,
+        nickname: nick,
+        avatar: '',
+        favoriteRegion: '전체',
+        pets: [],
+        isAdmin: false,
+        needsProfileSetup: isNewSignup
+      };
       closeAuthModal();
       renderAuthArea();
+      renderOnboardingBanner();
       if (currentPostId) openDetailModal(currentPostId);
     }
 
     function quickDemoLogin() {
-      currentUser = { email: 'admin@daengnyang.kr', nickname: '운영자', avatar: '', favoriteRegion: '대구', pets: [], isAdmin: true };
+      currentUser = { email: 'admin@daengnyang.kr', nickname: '운영자', avatar: '', favoriteRegion: '대구', pets: [], isAdmin: true, needsProfileSetup: false };
       closeAuthModal();
       renderAuthArea();
+      renderOnboardingBanner();
       if (currentPostId) openDetailModal(currentPostId);
     }
 
@@ -915,6 +968,7 @@
       closeMyPageModal();
       closeMessageModal();
       renderAuthArea();
+      renderOnboardingBanner();
       if (currentPostId) openDetailModal(currentPostId);
     }
 
@@ -927,6 +981,11 @@
         alert('로그인 후 이용할 수 있습니다.');
         openAuthModal('login');
         return;
+      }
+      if (currentUser.needsProfileSetup) {
+        currentUser.needsProfileSetup = false;
+        renderOnboardingBanner();
+        renderAuthArea();
       }
       if (!Array.isArray(currentUser.pets)) currentUser.pets = [];
       draftAvatarBase64 = currentUser.avatar || '';
@@ -981,6 +1040,7 @@
       currentUser.nickname = nextNick;
       currentUser.avatar = draftAvatarBase64 || '';
       currentUser.favoriteRegion = document.getElementById('mypage-region-select').value || '전체';
+      currentUser.needsProfileSetup = false;
 
       posts.forEach(p => {
         if (p.author === prevNick || p.author === nextNick) {
@@ -1008,6 +1068,7 @@
         });
       });
 
+      renderOnboardingBanner();
       renderAuthArea();
       renderPosts();
       if (currentPostId) openDetailModal(currentPostId);
@@ -1050,6 +1111,9 @@
       }
       if (!Array.isArray(currentUser.pets)) currentUser.pets = [];
       currentUser.pets.push({ id: Date.now(), species, name, desc });
+      currentUser.needsProfileSetup = false;
+      renderOnboardingBanner();
+      renderAuthArea();
       nameInput.value = '';
       descInput.value = '';
       renderPetProfiles();
@@ -1545,7 +1609,7 @@
       closeWriteModal();
       renderPosts();
     }
-    renderAuthArea(); renderPosts();
+    renderAuthArea(); renderOnboardingBanner(); renderPosts();
   </script>
 </body>
 </html>
