@@ -61,18 +61,21 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-5 pb-24">
-    <!-- 신규 회원가입 직후 1회성 환영 & 마이페이지 설정 유도 배너 -->
-    <div id="onboarding-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 mb-3 flex items-center justify-between gap-3 shadow-sm">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-lg flex-shrink-0">🎉</span>
-        <div class="min-w-0">
-          <p id="onboarding-title" class="text-xs sm:text-sm font-extrabold text-stone-900 truncate"></p>
-          <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5">내 동네와 우리 아이 프로필을 등록하면 동네 소식을 더 편하게 볼 수 있어요.</p>
+    <!-- 신규 회원가입 직후 1회성 환영 & 마이페이지 설정 유도 배너 (모바일 반응형 개선) -->
+    <div id="onboarding-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 sm:p-4 mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shadow-sm">
+      <div class="flex items-start sm:items-center justify-between gap-2 min-w-0 flex-1">
+        <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-lg shrink-0 mt-0.5 sm:mt-0">🎉</span>
+          <div class="min-w-0">
+            <p id="onboarding-title" class="text-xs sm:text-sm font-extrabold text-stone-900 leading-snug"></p>
+            <p class="text-[11px] sm:text-xs text-stone-600 mt-0.5 leading-relaxed">내 동네와 우리 아이 프로필을 등록해 보세요.</p>
+          </div>
         </div>
+        <button type="button" onclick="dismissOnboardingBanner()" aria-label="안내 닫기" class="sm:hidden text-stone-400 hover:text-stone-700 text-base font-bold px-1.5 py-0.5 shrink-0">✕</button>
       </div>
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <button type="button" onclick="openMyPageFromOnboarding()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-2 rounded-xl whitespace-nowrap transition">설정하러 가기 →</button>
-        <button type="button" onclick="dismissOnboardingBanner()" aria-label="안내 닫기" class="text-stone-400 hover:text-stone-700 text-base font-bold px-1.5 py-1">✕</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openMyPageFromOnboarding()" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl whitespace-nowrap transition text-center">설정하러 가기 →</button>
+        <button type="button" onclick="dismissOnboardingBanner()" aria-label="안내 닫기" class="hidden sm:inline-block text-stone-400 hover:text-stone-700 text-base font-bold px-1.5 py-1">✕</button>
       </div>
     </div>
 
@@ -483,7 +486,7 @@
       const shouldShow = Boolean(currentUser && currentUser.needsProfileSetup);
       banner.classList.toggle('hidden', !shouldShow);
       if (shouldShow) {
-        document.getElementById('onboarding-title').textContent = `환영해요 ${currentUser.nickname}님! 내 동네와 우리 아이 프로필을 등록해 볼까요?`;
+        document.getElementById('onboarding-title').textContent = `환영해요 ${currentUser.nickname}님!`;
       }
     }
 
