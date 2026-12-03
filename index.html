@@ -427,25 +427,25 @@
     };
 
     const posts = [
-      { id: 10, pet: '강아지', category: '멍냥스타', region: '대구', title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶', content: '날씨 좋아서 한 시간 산책했더니 집에 오자마자 간식 달라고 윙크하네요!\n이번 달 1위 도전해 봅니다 ㅎㅎ', author: '찌니집사', avatar: '', time: '5분 전', likes: 34, images: ['https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 201, author: '초코맘', avatar: '', text: '찌니 눈웃음 반칙이에요 ㅠㅠ 좋아요 누르고 갑니다!', time: '2분 전' }] },
-      { id: 11, pet: '고양이', category: '멍냥스타', region: '서울', title: '햇살 맛집에서 식빵 굽는 우리 치즈냥 ☀️', content: '오후 2시만 되면 베란다 햇빛 자리 딱 찾아가서 꼼짝도 안 해요.', author: '치즈냥집사', avatar: '', time: '18분 전', likes: 29, images: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80'], comments: [] },
-      { id: 12, pet: '강아지', category: '멍냥스타', region: '경기', title: '새 옷 입고 꼬리 프로펠러 가동 중인 초코', content: '미용하고 새 옷 입혀놨더니 거울 보고 신났어요!', author: '초코맘', avatar: '', time: '40분 전', likes: 22, images: ['https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80'], comments: [] },
-      { id: 1, pet: '강아지', category: '병원정보', region: '대구', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', avatar: '', time: '1시간 전', likes: 14, images: ['https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 101, author: '초코맘', avatar: '', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
-      { id: 2, pet: '고양이', category: '사료·용품 후기', region: '전체', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', avatar: '', time: '2시간 전', likes: 18, images: ['https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80'], comments: [] },
-      { id: 4, pet: '강아지', category: '중고·나눔', region: '대구', shareStatus: '나눔중', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: '', time: '3시간 전', likes: 21, images: ['https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'], comments: [] }
+      { id: 10, pet: '강아지', category: '멍냥스타', region: '대구', title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶', content: '날씨 좋아서 한 시간 산책했더니 집에 오자마자 간식 달라고 윙크하네요!\n이번 달 1위 도전해 봅니다 ㅎㅎ', author: '찌니집사', avatar: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=160&q=80', time: '5분 전', likes: 34, images: ['https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 201, author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', text: '찌니 눈웃음 반칙이에요 ㅠㅠ 좋아요 누르고 갑니다!', time: '2분 전' }] },
+      { id: 11, pet: '고양이', category: '멍냥스타', region: '서울', title: '햇살 맛집에서 식빵 굽는 우리 치즈냥 ☀️', content: '오후 2시만 되면 베란다 햇빛 자리 딱 찾아가서 꼼짝도 안 해요.', author: '치즈냥집사', avatar: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=160&q=80', time: '18분 전', likes: 29, images: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 12, pet: '강아지', category: '멍냥스타', region: '경기', title: '새 옷 입고 꼬리 프로펠러 가동 중인 초코', content: '미용하고 새 옷 입혀놨더니 거울 보고 신났어요!', author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', time: '40분 전', likes: 22, images: ['https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 1, pet: '강아지', category: '병원정보', region: '대구', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', avatar: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=160&q=80', time: '1시간 전', likes: 14, images: ['https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 101, author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
+      { id: 2, pet: '고양이', category: '사료·용품 후기', region: '전체', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', avatar: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=160&q=80', time: '2시간 전', likes: 18, images: ['https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 4, pet: '강아지', category: '중고·나눔', region: '대구', shareStatus: '나눔중', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=160&q=80', time: '3시간 전', likes: 21, images: ['https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'], comments: [] }
     ];
 
     const messageThreads = [
       {
         id: 'thread-sample-1',
         partner: '두류동산책러',
-        partnerAvatar: '',
+        partnerAvatar: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=160&q=80',
         postId: 4,
         postTitle: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요',
         unreadCount: 1,
         messages: [
-          { id: 'm1', sender: '두류동산책러', text: '안녕하세요! 샴푸 파우치 나눔 글 보고 연락 주셔서 반가워요 :)', time: '13:20' },
-          { id: 'm2', sender: '두류동산책러', text: '오늘 저녁쯤 두류공원 쪽에서 직거래 가능하실까요?', time: '13:24' }
+          { id: 'm1', sender: '두류동산책러', senderAvatar: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=160&q=80', text: '안녕하세요! 샴푸 파우치 나눔 글 보고 연락 주셔서 반가워요 :)', time: '13:20' },
+          { id: 'm2', sender: '두류동산책러', senderAvatar: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=160&q=80', text: '오늘 저녁쯤 두류공원 쪽에서 직거래 가능하실까요?', time: '13:24' }
         ]
       }
     ];
@@ -681,6 +681,34 @@
       renderMessageModal();
     }
 
+    function deleteMessageThread(threadId) {
+      const idx = messageThreads.findIndex(t => t.id === threadId);
+      if (idx === -1) return;
+      if (!confirm('이 쪽지 대화방을 삭제할까요?')) return;
+
+      messageThreads.splice(idx, 1);
+      if (activeThreadId === threadId) {
+        activeThreadId = messageThreads.length ? messageThreads[0].id : null;
+      }
+      const nextActive = messageThreads.find(t => t.id === activeThreadId);
+      if (nextActive && nextActive.unreadCount > 0) {
+        nextActive.unreadCount = 0;
+      }
+      renderAuthArea();
+      renderMessageModal();
+    }
+
+    function deleteDirectMessage(threadId, messageId) {
+      if (!currentUser) return;
+      const thread = messageThreads.find(t => t.id === threadId);
+      if (!thread) return;
+      const msg = thread.messages.find(m => m.id === messageId);
+      if (!msg || (!currentUser.isAdmin && msg.sender !== currentUser.nickname)) return;
+
+      thread.messages = thread.messages.filter(m => m.id !== messageId);
+      renderMessageModal();
+    }
+
     function renderMessageModal() {
       const listEl = document.getElementById('thread-list');
       const headerEl = document.getElementById('thread-header');
@@ -711,18 +739,24 @@
       listEl.innerHTML = messageThreads.map(t => {
         const isSelected = t.id === activeThreadId;
         const lastMsg = t.messages[t.messages.length - 1];
-        const previewText = lastMsg ? lastMsg.text : '새 쪽지 대화방';
+        const previewText = lastMsg ? lastMsg.text : '대화 내역이 비어 있어요.';
+        const avatarHtml = t.partnerAvatar
+          ? `<img src="${t.partnerAvatar}" alt="${t.partner}" class="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-amber-200" />`
+          : `<span class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-base flex-shrink-0 border border-amber-200">🐾</span>`;
         return `
-          <button type="button" onclick="selectMessageThread('${t.id}')" class="w-full text-left p-3.5 transition flex items-start justify-between gap-2 ${isSelected ? 'bg-amber-50/90' : 'hover:bg-stone-50'}">
+          <button type="button" onclick="selectMessageThread('${t.id}')" class="w-full text-left p-3 transition flex items-start gap-2.5 ${isSelected ? 'bg-amber-50/90' : 'hover:bg-stone-50'}">
+            ${avatarHtml}
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-extrabold text-stone-900 truncate">${t.partner}</span>
-                ${t.unreadCount > 0 ? `<span class="min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center">${t.unreadCount}</span>` : ''}
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-extrabold text-stone-900 truncate">${t.partner}</span>
+                  ${t.unreadCount > 0 ? `<span class="min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">${t.unreadCount}</span>` : ''}
+                </div>
+                <span class="text-[10px] text-stone-400 flex-shrink-0">${lastMsg ? lastMsg.time : ''}</span>
               </div>
               <p class="text-[11px] font-semibold text-amber-700 truncate mt-0.5">${t.postTitle}</p>
               <p class="text-xs text-stone-500 truncate mt-0.5">${previewText}</p>
             </div>
-            <span class="text-[10px] text-stone-400 flex-shrink-0">${lastMsg ? lastMsg.time : ''}</span>
           </button>
         `;
       }).join('');
@@ -731,27 +765,52 @@
       if (!active) return;
 
       inputWrap.classList.remove('hidden');
+      const headerAvatarHtml = active.partnerAvatar
+        ? `<img src="${active.partnerAvatar}" alt="${active.partner}" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-amber-200" />`
+        : `<span class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-sm flex-shrink-0 border border-amber-200">🐾</span>`;
+
       headerEl.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs font-extrabold text-stone-900 truncate">${active.partner} 집사님과의 1:1 쪽지</p>
-            <p class="text-[11px] text-stone-500 truncate">관련 글: ${active.postTitle}</p>
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${headerAvatarHtml}
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-stone-900 truncate">${active.partner} 집사님과의 1:1 쪽지</p>
+              <p class="text-[11px] text-stone-500 truncate">관련 글: ${active.postTitle}</p>
+            </div>
           </div>
-          ${active.postId ? `<button type="button" onclick="closeMessageModal(); openDetailModal(${active.postId});" class="text-[11px] font-bold text-amber-700 hover:underline flex-shrink-0">원문 보기</button>` : ''}
+          <div class="flex items-center gap-2 flex-shrink-0">
+            ${active.postId ? `<button type="button" onclick="closeMessageModal(); openDetailModal(${active.postId});" class="text-[11px] font-bold text-amber-700 hover:underline">원문 보기</button>` : ''}
+            <button type="button" onclick="deleteMessageThread('${active.id}')" class="text-[11px] font-bold text-rose-500 hover:bg-rose-50 px-2 py-1 rounded-lg transition">대화방 삭제</button>
+          </div>
         </div>
       `;
 
       msgsEl.innerHTML = active.messages.length ? active.messages.map(m => {
         const isMine = currentUser && m.sender === currentUser.nickname;
+        const canDeleteMsg = Boolean(currentUser && (currentUser.isAdmin || m.sender === currentUser.nickname));
+        const msgAvatar = isMine
+          ? (currentUser.avatar || m.senderAvatar || '')
+          : (m.senderAvatar || active.partnerAvatar || '');
+        const msgAvatarHtml = msgAvatar
+          ? `<img src="${msgAvatar}" alt="${m.sender}" class="w-7 h-7 rounded-full object-cover flex-shrink-0 border border-stone-200 mt-0.5" />`
+          : `<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs flex-shrink-0 border border-stone-200 mt-0.5">🐾</span>`;
+
         return `
-          <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
-            <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-sm ${isMine ? 'bg-amber-500 text-white rounded-br-sm' : 'bg-white border border-stone-200/80 text-stone-800 rounded-bl-sm'}">
-              <p class="whitespace-pre-line">${m.text}</p>
+          <div class="flex items-end gap-2 ${isMine ? 'justify-end' : 'justify-start'}">
+            ${!isMine ? msgAvatarHtml : ''}
+            <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[78%]">
+              <div class="rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-sm ${isMine ? 'bg-amber-500 text-white rounded-br-sm' : 'bg-white border border-stone-200/80 text-stone-800 rounded-bl-sm'}">
+                <p class="whitespace-pre-line">${m.text}</p>
+              </div>
+              <div class="flex items-center gap-1.5 mt-1 px-1">
+                <span class="text-[10px] text-stone-400">${m.time}</span>
+                ${canDeleteMsg ? `<button type="button" onclick="deleteDirectMessage('${active.id}', '${m.id}')" class="text-[10px] font-semibold text-rose-400 hover:text-rose-600">삭제</button>` : ''}
+              </div>
             </div>
-            <span class="text-[10px] text-stone-400 mt-1 px-1">${m.time}</span>
+            ${isMine ? msgAvatarHtml : ''}
           </div>
         `;
-      }).join('') : `<p class="text-xs text-stone-400 text-center py-8">첫 쪽지를 보내보세요!</p>`;
+      }).join('') : `<p class="text-xs text-stone-400 text-center py-8">이 대화방의 쪽지가 비어 있어요. 새 쪽지를 보내보세요!</p>`;
       msgsEl.scrollTop = msgsEl.scrollHeight;
     }
 
@@ -771,6 +830,7 @@
       active.messages.push({
         id: 'm-' + Date.now(),
         sender: currentUser.nickname,
+        senderAvatar: currentUser.avatar || '',
         text,
         time: '방금 전'
       });
@@ -806,6 +866,8 @@
           messages: []
         };
         messageThreads.unshift(thread);
+      } else if (post.avatar) {
+        thread.partnerAvatar = post.avatar;
       }
       activeThreadId = thread.id;
       closeDetailModal();
@@ -934,8 +996,15 @@
       });
 
       messageThreads.forEach(t => {
+        if (t.partner === prevNick || t.partner === nextNick) {
+          t.partner = nextNick;
+          t.partnerAvatar = currentUser.avatar;
+        }
         t.messages.forEach(m => {
-          if (m.sender === prevNick) m.sender = nextNick;
+          if (m.sender === prevNick || m.sender === nextNick) {
+            m.sender = nextNick;
+            m.senderAvatar = currentUser.avatar;
+          }
         });
       });
 
@@ -945,7 +1014,7 @@
       refreshActivityCountsAndList();
 
       const fb = document.getElementById('profile-feedback');
-      fb.textContent = '프로필(닉네임·사진·내 동네)이 저장되고 기존 글·댓글에도 반영되었어요!';
+      fb.textContent = '프로필(닉네임·사진·내 동네)이 저장되고 기존 글·댓글·쪽지에도 반영되었어요!';
       fb.classList.remove('hidden');
     }
 
