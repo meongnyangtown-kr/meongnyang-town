@@ -9,13 +9,13 @@
 <body class="bg-[#FAF8F5] text-stone-800 font-sans">
   <!-- 상단 네비게이션 -->
   <header class="bg-white/95 backdrop-blur border-b border-stone-200/80 sticky top-0 z-10">
-    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-      <div onclick="resetFilters()" class="flex items-center gap-2 cursor-pointer">
-        <span class="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-lg">🐾</span>
-        <span class="font-extrabold text-xl text-stone-900 tracking-tight">멍냥<span class="text-amber-500">동네</span></span>
-        <span class="text-xs font-medium text-stone-400 hidden sm:inline">| 우리동네 집사 정보통</span>
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 min-h-14 py-2 flex items-center justify-between gap-2">
+      <div onclick="resetFilters()" class="flex items-center gap-1.5 sm:gap-2 cursor-pointer shrink-0">
+        <span class="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-lg shrink-0">🐾</span>
+        <span class="font-extrabold text-lg sm:text-xl text-stone-900 tracking-tight whitespace-nowrap">멍냥<span class="text-amber-500">동네</span></span>
+        <span class="text-xs font-medium text-stone-400 hidden md:inline whitespace-nowrap">| 우리동네 집사 정보통</span>
       </div>
-      <div id="auth-area" class="flex items-center gap-2"></div>
+      <div id="auth-area" class="flex items-center gap-1.5 sm:gap-2 shrink-0"></div>
     </div>
 
     <!-- 1차 상위 카테고리 탭 -->
@@ -491,7 +491,7 @@
       const media = avatar
         ? `<img src="${avatar}" alt="${safeName}" class="${sizeClass} rounded-full object-cover flex-shrink-0 border border-stone-200" />`
         : `<span class="${sizeClass} rounded-full bg-amber-100 text-amber-700 inline-flex items-center justify-center flex-shrink-0">🐾</span>`;
-      return `<span class="inline-flex items-center gap-1.5 min-w-0">${media}<span class="truncate">${safeName}</span></span>`;
+      return `<span class="inline-flex items-center gap-1 min-w-0">${media}<span class="truncate whitespace-nowrap">${safeName}</span></span>`;
     }
 
     function renderAvatarBox(targetEl, avatar) {
@@ -626,20 +626,24 @@
     function renderAuthArea() {
       const area = document.getElementById('auth-area');
       if (!currentUser) {
-        area.innerHTML = `<button type="button" onclick="openAuthModal('login')" class="text-xs font-semibold text-stone-600 px-2.5 py-1.5">로그인</button><button type="button" onclick="openAuthModal('signup')" class="text-xs font-bold bg-stone-900 text-white px-3.5 py-1.5 rounded-full">회원가입</button>`;
+        area.innerHTML = `<button type="button" onclick="openAuthModal('login')" class="text-xs font-semibold text-stone-600 px-2 py-1.5 whitespace-nowrap shrink-0">로그인</button><button type="button" onclick="openAuthModal('signup')" class="text-xs font-bold bg-stone-900 text-white px-3 py-1.5 rounded-full whitespace-nowrap shrink-0">회원가입</button>`;
         return;
       }
       const unread = getUnreadMessageCount();
       const badgeHtml = unread > 0
-        ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none">${unread}</span>`
+        ? `<span class="min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none shrink-0">${unread}</span>`
         : '';
       area.innerHTML = `
-        <button type="button" onclick="openMessageModal()" class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 bg-white hover:bg-amber-50 border border-stone-200 hover:border-amber-300 px-3 py-1.5 rounded-full transition">
-          <span>💌 쪽지함</span>
+        <button type="button" onclick="openMessageModal()" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-stone-700 bg-white hover:bg-amber-50 border border-stone-200 hover:border-amber-300 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
+          <span>💌</span>
+          <span class="hidden xs:inline sm:inline">쪽지함</span>
           ${badgeHtml}
         </button>
-        <button type="button" onclick="openMyPageModal()" class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-800 bg-amber-100/80 hover:bg-amber-200/80 px-3 py-1.5 rounded-full transition">${renderAuthorInline(currentUser.nickname, currentUser.avatar, 'w-5 h-5 text-[11px]')}<span>· 마이페이지</span></button>
-        <button type="button" onclick="logout()" class="text-xs text-stone-500 hover:text-stone-900 px-2">로그아웃</button>
+        <button type="button" onclick="openMyPageModal()" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-stone-800 bg-amber-100/80 hover:bg-amber-200/80 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
+          <span>🏡</span>
+          <span>마이페이지</span>
+        </button>
+        <button type="button" onclick="logout()" class="text-[11px] sm:text-xs text-stone-500 hover:text-stone-900 px-1.5 py-1 whitespace-nowrap shrink-0">로그아웃</button>
       `;
     }
 
