@@ -61,7 +61,7 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-5 pb-24">
-    <!-- 신규 회원가입 직후 1회성 환영 & 마이페이지 설정 유도 배너 (모바일 반응형 개선) -->
+    <!-- 신규 회원가입 직후 1회성 환영 & 마이페이지 설정 유도 배너 -->
     <div id="onboarding-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 sm:p-4 mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shadow-sm">
       <div class="flex items-start sm:items-center justify-between gap-2 min-w-0 flex-1">
         <div class="flex items-start sm:items-center gap-2.5 min-w-0">
@@ -79,7 +79,7 @@
       </div>
     </div>
 
-    <!-- 상단 게시판별 맞춤 공지 배너 (톤 통일) -->
+    <!-- 상단 게시판별 맞춤 공지 배너 -->
     <div id="notice-banner" onclick="handleNoticeBannerClick()" class="bg-gradient-to-r from-amber-500 to-orange-400 text-white rounded-2xl p-4 mb-4 flex items-center justify-between gap-3 shadow-sm transition">
       <div>
         <span id="notice-badge" class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">🐾 멍냥동네 공지</span>
@@ -88,14 +88,20 @@
       <span id="notice-emoji" class="text-3xl flex-shrink-0">🏡</span>
     </div>
 
-    <!-- 멍냥스타 실시간 TOP 3 랭킹 보드 + 지난달 1위 명예의 전당 -->
+    <!-- 멍냥스타 실시간 TOP 3 랭킹 보드 + 멍냥스타 정렬 토글 + 지난달 1위 명예의 전당 -->
     <section id="ranking-board" class="bg-white border border-amber-200/80 rounded-2xl p-4 mb-5 shadow-sm">
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
         <div class="flex items-center gap-1.5">
           <span class="text-base">🏆</span>
           <h2 class="text-sm font-extrabold text-stone-900">멍냥스타 실시간 랭킹</h2>
         </div>
-        <span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">좋아요 순 자동집계</span>
+        <div class="flex items-center gap-1.5">
+          <div id="contest-sort-bar" class="hidden bg-stone-100 p-0.5 rounded-full text-[11px] font-bold flex items-center">
+            <button type="button" id="contest-sort-popular" onclick="setContestSort('popular')" class="px-2.5 py-1 rounded-full bg-white text-amber-700 shadow-sm transition">❤️ 공감순</button>
+            <button type="button" id="contest-sort-latest" onclick="setContestSort('latest')" class="px-2.5 py-1 rounded-full text-stone-500 hover:text-stone-800 transition">🆕 최신순</button>
+          </div>
+          <span id="ranking-auto-pill" class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">좋아요 순 자동집계</span>
+        </div>
       </div>
       <div id="ranking-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
       <div id="hall-of-fame" class="mt-3 pt-3 border-t border-amber-100"></div>
@@ -112,6 +118,7 @@
   <button onclick="openWriteModal()" class="fixed bottom-6 right-6 z-[15] bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-bold px-5 py-3.5 rounded-full shadow-lg flex items-center gap-1.5 transition">
     <span class="text-lg leading-none">+</span>
     <span>글쓰기</span>
+    <span id="fab-draft-dot" class="hidden w-2 h-2 rounded-full bg-white animate-pulse" title="임시저장된 글 있음"></span>
   </button>
 
   <!-- 로그인/회원가입 모달 -->
@@ -233,7 +240,7 @@
       <section class="border border-stone-200/80 rounded-2xl p-4 mb-4">
         <div class="flex items-center justify-between mb-2.5">
           <h3 class="text-sm font-extrabold text-stone-900">🐾 내 반려동물 (<span id="mypage-pet-count">0</span>마리)</h3>
-          <span class="text-[11px] text-stone-400">이름 중복 허용</span>
+          <span class="text-[11px] text-stone-400">글쓰기 시 원터치 선택</span>
         </div>
 
         <div id="pet-profile-list" class="space-y-2 mb-3"></div>
@@ -275,6 +282,7 @@
       <div class="flex items-center justify-between mb-3 gap-2">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span id="detail-pet" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700"></span>
+          <span id="detail-pet-name-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-200/70"></span>
           <span id="detail-category" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700"></span>
           <span id="detail-region" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700"></span>
           <span id="detail-share-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
@@ -286,12 +294,17 @@
         </div>
       </div>
       <h2 id="detail-title" class="text-xl font-bold text-stone-900 mb-2"></h2>
-      <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-stone-100 flex-wrap">
+      <div class="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-stone-100 flex-wrap">
         <div id="detail-meta" class="text-xs text-stone-400 flex items-center gap-1.5"></div>
         <button id="detail-message-btn" type="button" onclick="openMessageFromDetail()" class="hidden inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
           <span>✉️</span>
           <span>쪽지 보내기</span>
         </button>
+      </div>
+      <!-- 중고·나눔 쪽지 안내 한 줄 -->
+      <div id="detail-share-message-tip" class="hidden mb-4 bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-2 text-[11px] text-emerald-800 flex items-center gap-1.5">
+        <span>🤝</span>
+        <span>나눔·거래 장소와 시간은 <strong>쪽지 보내기</strong>로 개인정보 노출 없이 안전하게 조율하세요.</span>
       </div>
       <div id="detail-images-wrap" class="hidden space-y-3 mb-4"></div>
       <p id="detail-content" class="text-sm text-stone-700 leading-relaxed whitespace-pre-line mb-6"></p>
@@ -314,24 +327,46 @@
   <!-- 글쓰기 모달 -->
   <div id="write-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-20">
     <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-xl">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold">새 글 작성하기</h2>
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <h2 class="text-lg font-bold">새 글 작성하기</h2>
+          <span id="draft-saved-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">임시저장됨</span>
+        </div>
         <button type="button" onclick="closeWriteModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
       </div>
+
+      <!-- 작성 중이던 임시저장 글 복구/초기화 알림 바 -->
+      <div id="draft-restore-banner" class="hidden mb-3 bg-amber-50 border border-amber-300 rounded-xl p-2.5 flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-amber-900">📝 작성 중이던 글이 있어요!</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="applyDraftToWriteForm()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">이어서 쓰기</button>
+          <button type="button" onclick="discardDraftAndReset()" class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-white border border-stone-200 text-stone-600 hover:text-stone-900">새로 쓰기</button>
+        </div>
+      </div>
+
+      <!-- 내 반려동물 원터치 칩 선택 -->
+      <div id="write-my-pets-wrap" class="hidden mb-3 bg-orange-50/60 border border-amber-200/80 rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-amber-900">🐾 내 아이 선택 <span class="font-normal text-stone-500">(탭하면 자동 분류 & 태그)</span></span>
+          <button type="button" id="clear-pet-tag-btn" onclick="selectWritePetTag('')" class="hidden text-[11px] font-semibold text-stone-500 hover:text-stone-800">선택 해제</button>
+        </div>
+        <div id="write-my-pets-list" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
       <div class="grid grid-cols-3 gap-2 mb-3">
-        <select id="post-pet" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
+        <select id="post-pet" onchange="saveWriteDraft()" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
           <option value="강아지">🐶 강아지</option>
           <option value="고양이">🐱 고양이</option>
           <option value="공통">🐾 멍냥공통</option>
         </select>
-        <select id="post-category" onchange="onWriteCategoryChange()" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
+        <select id="post-category" onchange="onWriteCategoryChange(); saveWriteDraft();" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
           <option value="자유게시판">자유게시판</option>
           <option value="멍냥스타">🏆멍냥스타</option>
           <option value="사료·용품 후기">사료·용품 후기</option>
           <option value="중고·나눔">중고·나눔</option>
           <option value="병원정보">병원정보</option>
         </select>
-        <select id="post-region" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
+        <select id="post-region" onchange="saveWriteDraft()" class="border border-stone-300 rounded-xl p-2.5 text-sm bg-white">
           <option value="전체">📍 전체</option>
           <option value="서울">서울</option>
           <option value="경기">경기</option>
@@ -347,13 +382,13 @@
       </div>
       <div id="write-share-wrap" class="hidden mb-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-2.5 flex items-center justify-between">
         <span class="text-xs font-bold text-emerald-800">🎁 나눔·거래 상태</span>
-        <select id="post-share-status" class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1 text-xs font-bold text-stone-700">
+        <select id="post-share-status" onchange="saveWriteDraft()" class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1 text-xs font-bold text-stone-700">
           <option value="나눔중">나눔중</option>
           <option value="나눔완료">나눔완료</option>
         </select>
       </div>
-      <input id="post-title" type="text" placeholder="제목을 입력하세요 (예: 우리 찌니 산책 후 꿀잠샷)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3" />
-      <textarea id="post-content" rows="4" placeholder="반려동물 이야기, 사진 자랑, 후기를 공유해 주세요." class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3"></textarea>
+      <input id="post-title" type="text" oninput="saveWriteDraft()" placeholder="제목을 입력하세요 (예: 우리 찌니 산책 후 꿀잠샷)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3" />
+      <textarea id="post-content" rows="4" oninput="saveWriteDraft()" placeholder="반려동물 이야기, 사진 자랑, 후기를 공유해 주세요." class="w-full border border-stone-300 rounded-xl p-2.5 text-sm mb-3"></textarea>
       <div class="mb-4">
         <div class="flex items-center justify-between mb-1.5">
           <label class="text-xs font-semibold text-stone-600">📷 사진 여러 장 첨부 (<span id="uploaded-image-count">0</span>/10장)</label>
@@ -365,7 +400,7 @@
       <div class="flex items-center justify-between pt-2 border-t border-stone-100">
         <button type="button" onclick="openPreviewModal()" class="px-3.5 py-2 text-xs font-bold rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 transition">👁️ 미리보기</button>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="closeWriteModal()" class="px-4 py-2 text-sm text-stone-500 hover:text-stone-800">취소</button>
+          <button type="button" onclick="closeWriteModal()" class="px-4 py-2 text-sm text-stone-500 hover:text-stone-800">닫기</button>
           <button type="button" onclick="addPost()" class="px-4 py-2 text-sm bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl">등록하기</button>
         </div>
       </div>
@@ -379,6 +414,7 @@
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500 text-white">미리보기</span>
           <span id="preview-pet" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700"></span>
+          <span id="preview-pet-name-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-200/70"></span>
           <span id="preview-category" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700"></span>
           <span id="preview-region" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700"></span>
           <span id="preview-share-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
@@ -397,7 +433,7 @@
   </div>
 
   <script>
-    let currentPostId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '', activeThreadId = null;
+    let currentPostId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '', activeThreadId = null, selectedWritePetName = '', writeDraft = null, contestSortMode = 'popular';
     const likedPostIds = new Set();
 
     const categoryNotices = {
@@ -445,12 +481,12 @@
     };
 
     const posts = [
-      { id: 10, pet: '강아지', category: '멍냥스타', region: '대구', title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶', content: '날씨 좋아서 한 시간 산책했더니 집에 오자마자 간식 달라고 윙크하네요!\n이번 달 1위 도전해 봅니다 ㅎㅎ', author: '찌니집사', avatar: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=160&q=80', time: '5분 전', likes: 34, images: ['https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 201, author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', text: '찌니 눈웃음 반칙이에요 ㅠㅠ 좋아요 누르고 갑니다!', time: '2분 전' }] },
-      { id: 11, pet: '고양이', category: '멍냥스타', region: '서울', title: '햇살 맛집에서 식빵 굽는 우리 치즈냥 ☀️', content: '오후 2시만 되면 베란다 햇빛 자리 딱 찾아가서 꼼짝도 안 해요.', author: '치즈냥집사', avatar: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=160&q=80', time: '18분 전', likes: 29, images: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80'], comments: [] },
-      { id: 12, pet: '강아지', category: '멍냥스타', region: '경기', title: '새 옷 입고 꼬리 프로펠러 가동 중인 초코', content: '미용하고 새 옷 입혀놨더니 거울 보고 신났어요!', author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', time: '40분 전', likes: 22, images: ['https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80'], comments: [] },
-      { id: 1, pet: '강아지', category: '병원정보', region: '대구', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', avatar: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=160&q=80', time: '1시간 전', likes: 14, images: ['https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 101, author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
-      { id: 2, pet: '고양이', category: '사료·용품 후기', region: '전체', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', avatar: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=160&q=80', time: '2시간 전', likes: 18, images: ['https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80'], comments: [] },
-      { id: 4, pet: '강아지', category: '중고·나눔', region: '대구', shareStatus: '나눔중', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=160&q=80', time: '3시간 전', likes: 21, images: ['https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'], comments: [] }
+      { id: 10, pet: '강아지', petName: '찌니', category: '멍냥스타', region: '대구', title: '월광수변공원 산책 다녀와서 기분 최고인 찌니 🐶', content: '날씨 좋아서 한 시간 산책했더니 집에 오자마자 간식 달라고 윙크하네요!\n이번 달 1위 도전해 봅니다 ㅎㅎ', author: '찌니집사', avatar: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=160&q=80', time: '5분 전', likes: 34, images: ['https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 201, author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', text: '찌니 눈웃음 반칙이에요 ㅠㅠ 좋아요 누르고 갑니다!', time: '2분 전' }] },
+      { id: 11, pet: '고양이', petName: '치즈', category: '멍냥스타', region: '서울', title: '햇살 맛집에서 식빵 굽는 우리 치즈냥 ☀️', content: '오후 2시만 되면 베란다 햇빛 자리 딱 찾아가서 꼼짝도 안 해요.', author: '치즈냥집사', avatar: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=160&q=80', time: '18분 전', likes: 29, images: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 12, pet: '강아지', petName: '초코', category: '멍냥스타', region: '경기', title: '새 옷 입고 꼬리 프로펠러 가동 중인 초코', content: '미용하고 새 옷 입혀놨더니 거울 보고 신났어요!', author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', time: '40분 전', likes: 22, images: ['https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 1, pet: '강아지', petName: '찌니', category: '병원정보', region: '대구', title: '달서구 월성동 야간 진료 가능한 동물병원 공유합니다', content: '어제 저녁 늦게 아이가 갑자기 토해서 다녀왔는데 과잉진료 없이 꼼꼼하게 봐주셨어요.\n초음파랑 기본 혈액검사 비용도 투명하게 안내해 주셔서 추천합니다!', author: '찌니집사', avatar: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=160&q=80', time: '1시간 전', likes: 14, images: ['https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80'], comments: [{ id: 101, author: '초코맘', avatar: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=160&q=80', text: '좋은 정보 감사합니다! 주차장도 넓나요?', time: '5분 전' }] },
+      { id: 2, pet: '고양이', petName: '치즈', category: '사료·용품 후기', region: '전체', title: '먼지 날림 없는 두부+벤토나이트 혼합 모래 정착 후기', content: '사막화랑 눈곱 때문에 모래 유목민이었는데 이 조합으로 바꾸고 확실히 줄었어요.', author: '치즈냥집사', avatar: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=160&q=80', time: '2시간 전', likes: 18, images: ['https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80'], comments: [] },
+      { id: 4, pet: '강아지', petName: '', category: '중고·나눔', region: '대구', shareStatus: '나눔중', title: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요', content: '여행 갈 때 쓰려고 넉넉히 샀는데 남아서 동네 집사님께 나눔합니다.', author: '두류동산책러', avatar: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=160&q=80', time: '3시간 전', likes: 21, images: ['https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80'], comments: [] }
     ];
 
     const messageThreads = [
@@ -459,6 +495,7 @@
         partner: '두류동산책러',
         partnerAvatar: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=160&q=80',
         postId: 4,
+        postCategory: '중고·나눔',
         postTitle: '[나눔] 1회용 강아지 샴푸 파우치 5개 무료 나눔해요',
         unreadCount: 1,
         messages: [
@@ -478,6 +515,11 @@
       const status = post.shareStatus || '나눔중';
       const isDone = status === '나눔완료';
       return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}">${status}</span>`;
+    }
+
+    function getPetNameTagHtml(petName) {
+      if (!petName) return '';
+      return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200/70">🐾 ${petName}</span>`;
     }
 
     function renderOnboardingBanner() {
@@ -604,13 +646,37 @@
       bar.innerHTML = html;
     }
 
+    function setContestSort(mode) {
+      contestSortMode = mode;
+      const sortSel = document.getElementById('sort-select');
+      if (sortSel) sortSel.value = mode;
+      currentPage = 1;
+      renderPosts();
+    }
+
     function renderRankingBoard() {
       const board = document.getElementById('ranking-board');
       const list = document.getElementById('ranking-list');
       const hofBox = document.getElementById('hall-of-fame');
+      const sortBar = document.getElementById('contest-sort-bar');
+      const autoPill = document.getElementById('ranking-auto-pill');
       const showBoard = currentCategory === '전체' || currentCategory === '멍냥스타';
       board.classList.toggle('hidden', !showBoard);
       if (!showBoard) return;
+
+      const isContestTab = currentCategory === '멍냥스타';
+      sortBar.classList.toggle('hidden', !isContestTab);
+      autoPill.classList.toggle('hidden', isContestTab);
+      if (isContestTab) {
+        const popBtn = document.getElementById('contest-sort-popular');
+        const latBtn = document.getElementById('contest-sort-latest');
+        popBtn.className = contestSortMode === 'popular'
+          ? 'px-2.5 py-1 rounded-full bg-white text-amber-700 shadow-sm transition'
+          : 'px-2.5 py-1 rounded-full text-stone-500 hover:text-stone-800 transition';
+        latBtn.className = contestSortMode === 'latest'
+          ? 'px-2.5 py-1 rounded-full bg-white text-amber-700 shadow-sm transition'
+          : 'px-2.5 py-1 rounded-full text-stone-500 hover:text-stone-800 transition';
+      }
 
       const top3 = posts
         .filter(p => p.category === '멍냥스타')
@@ -620,20 +686,24 @@
       const medals = ['🥇 1위', '🥈 2위', '🥉 3위'];
       list.innerHTML = top3.length ? top3.map((p, idx) => {
         const thumb = getPostImages(p)[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=200&q=80';
+        const latestCheer = p.comments && p.comments.length ? p.comments[p.comments.length - 1] : null;
         return `
-        <div onclick="openDetailModal(${p.id})" class="flex items-center gap-2.5 p-2 rounded-xl border ${idx === 0 ? 'bg-amber-50/70 border-amber-300' : 'bg-stone-50 border-stone-200/70'} hover:border-amber-400 cursor-pointer transition">
-          <img src="${thumb}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-extrabold ${idx === 0 ? 'text-amber-700' : 'text-stone-600'}">${medals[idx]}</span>
-              <span class="text-[11px] font-bold text-rose-500">❤️ ${p.likes}</span>
-            </div>
-            <p class="text-xs font-bold text-stone-900 truncate mt-0.5">${p.title}</p>
-            <div class="text-[11px] text-stone-400 flex items-center gap-1 truncate mt-0.5">
-              ${renderAuthorInline(p.author, p.avatar, 'w-4 h-4 text-[10px]')}
-              <span>· ${getRegionBadge(p.region)}</span>
+        <div onclick="openDetailModal(${p.id})" class="flex flex-col justify-between p-2.5 rounded-xl border ${idx === 0 ? 'bg-amber-50/70 border-amber-300' : 'bg-stone-50 border-stone-200/70'} hover:border-amber-400 cursor-pointer transition">
+          <div class="flex items-center gap-2.5">
+            <img src="${thumb}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold ${idx === 0 ? 'text-amber-700' : 'text-stone-600'}">${medals[idx]}</span>
+                <span class="text-[11px] font-bold text-rose-500">❤️ ${p.likes}</span>
+              </div>
+              <p class="text-xs font-bold text-stone-900 truncate mt-0.5">${p.title}</p>
+              <div class="text-[11px] text-stone-400 flex items-center gap-1 truncate mt-0.5">
+                ${renderAuthorInline(p.author, p.avatar, 'w-4 h-4 text-[10px]')}
+                <span>· ${getRegionBadge(p.region)}</span>
+              </div>
             </div>
           </div>
+          ${latestCheer ? `<p class="mt-2 pt-1.5 border-t border-stone-200/60 text-[11px] text-stone-600 truncate">💬 <span class="font-bold text-stone-700">${latestCheer.author}:</span> ${latestCheer.text}</p>` : ''}
         </div>
       `;
       }).join('') : `<p class="col-span-3 text-xs text-stone-400 text-center py-2">아직 등록된 글이 없습니다. 첫 1위 주인공이 되어보세요!</p>`;
@@ -814,6 +884,9 @@
         ? `<img src="${active.partnerAvatar}" alt="${active.partner}" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-amber-200" />`
         : `<span class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-sm flex-shrink-0 border border-amber-200">🐾</span>`;
 
+      const linkedPost = active.postId ? posts.find(x => x.id === active.postId) : null;
+      const isShareThread = active.postCategory === '중고·나눔' || (linkedPost && linkedPost.category === '중고·나눔');
+
       headerEl.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -828,6 +901,7 @@
             <button type="button" onclick="deleteMessageThread('${active.id}')" class="text-[11px] font-bold text-rose-500 hover:bg-rose-50 px-2 py-1 rounded-lg transition">대화방 삭제</button>
           </div>
         </div>
+        ${isShareThread ? `<p class="mt-2 pt-2 border-t border-stone-100 text-[11px] text-emerald-700 font-semibold">🤝 나눔·거래 약속 장소와 시간 조율용 쪽지입니다. 안심하고 대화해 주세요.</p>` : ''}
       `;
 
       msgsEl.innerHTML = active.messages.length ? active.messages.map(m => {
@@ -906,13 +980,17 @@
           partner: post.author,
           partnerAvatar: post.avatar || '',
           postId: post.id,
+          postCategory: post.category,
           postTitle: post.title,
           unreadCount: 0,
           messages: []
         };
         messageThreads.unshift(thread);
-      } else if (post.avatar) {
-        thread.partnerAvatar = post.avatar;
+      } else {
+        if (post.avatar) thread.partnerAvatar = post.avatar;
+        thread.postId = post.id;
+        thread.postCategory = post.category;
+        thread.postTitle = post.title;
       }
       activeThreadId = thread.id;
       closeDetailModal();
@@ -959,7 +1037,15 @@
     }
 
     function quickDemoLogin() {
-      currentUser = { email: 'admin@daengnyang.kr', nickname: '운영자', avatar: '', favoriteRegion: '대구', pets: [], isAdmin: true, needsProfileSetup: false };
+      currentUser = {
+        email: 'admin@daengnyang.kr',
+        nickname: '운영자',
+        avatar: '',
+        favoriteRegion: '대구',
+        pets: [{ id: 1, species: '강아지', name: '찌니', desc: '산책왕' }],
+        isAdmin: true,
+        needsProfileSetup: false
+      };
       closeAuthModal();
       renderAuthArea();
       renderOnboardingBanner();
@@ -968,6 +1054,8 @@
 
     function logout() {
       currentUser = null;
+      writeDraft = null;
+      updateDraftIndicator();
       closeMyPageModal();
       closeMessageModal();
       renderAuthArea();
@@ -1227,13 +1315,15 @@
       const list = document.getElementById('post-list');
       const kw = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
       const regionVal = document.getElementById('region-filter')?.value || '전체';
-      const sort = document.getElementById('sort-select')?.value || 'latest';
+      const sort = currentCategory === '멍냥스타'
+        ? contestSortMode
+        : (document.getElementById('sort-select')?.value || 'latest');
 
       let filtered = posts.filter(p =>
         (currentCategory === '전체' || p.category === currentCategory) &&
         (currentPet === '전체' || p.pet === currentPet || p.pet === '공통') &&
         (regionVal === '전체' || p.region === regionVal || p.region === '전체') &&
-        (!kw || p.title.toLowerCase().includes(kw) || p.content.toLowerCase().includes(kw) || (p.region && p.region.toLowerCase().includes(kw)))
+        (!kw || p.title.toLowerCase().includes(kw) || p.content.toLowerCase().includes(kw) || (p.petName && p.petName.toLowerCase().includes(kw)) || (p.region && p.region.toLowerCase().includes(kw)))
       );
       if (sort === 'popular') filtered = [...filtered].sort((a, b) => b.likes - a.likes);
 
@@ -1254,7 +1344,7 @@
           <article onclick="openDetailModal(${p.id})" class="group relative aspect-square rounded-2xl overflow-hidden bg-stone-200 border border-stone-200/80 hover:border-amber-400 cursor-pointer shadow-sm">
             <img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-            <span class="absolute top-2.5 left-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-stone-800">${getPetBadge(p.pet)}</span>
+            <span class="absolute top-2.5 left-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-stone-800">${p.petName ? `🐾 ${p.petName}` : getPetBadge(p.pet)}</span>
             <span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/55 text-white">${getRegionBadge(p.region)}</span>
             ${imgs.length > 1 ? `<span class="absolute bottom-9 right-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/65 text-white">+${imgs.length - 1}장</span>` : ''}
             <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs font-bold">
@@ -1279,6 +1369,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5 mb-2 flex-wrap">
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">${getPetBadge(p.pet)}</span>
+              ${getPetNameTagHtml(p.petName)}
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.category === '멍냥스타' ? 'bg-rose-50 text-rose-600' : 'bg-stone-100 text-stone-600'}">${p.category === '멍냥스타' ? '🏆멍냥스타' : p.category}</span>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">${getRegionBadge(p.region)}</span>
               ${getShareBadgeHtml(p)}
@@ -1302,12 +1393,20 @@
     }
 
     function onFilterChange() {
+      if (currentCategory === '멍냥스타') {
+        const sortSel = document.getElementById('sort-select');
+        if (sortSel) contestSortMode = sortSel.value;
+      }
       currentPage = 1;
       renderPosts();
     }
     function filterCategory(c, btn) {
       currentCategory = c;
       currentPage = 1;
+      if (c === '멍냥스타') {
+        const sortSel = document.getElementById('sort-select');
+        if (sortSel) sortSel.value = contestSortMode;
+      }
       document.querySelectorAll('.cat-btn').forEach(b => b.className = 'cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap');
       if (btn) btn.className = 'cat-btn py-2.5 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap';
       renderPosts();
@@ -1340,6 +1439,15 @@
       const p = posts.find(x => x.id === id);
       if (!p) return;
       document.getElementById('detail-pet').textContent = getPetBadge(p.pet);
+
+      const petNameBadge = document.getElementById('detail-pet-name-badge');
+      if (p.petName) {
+        petNameBadge.textContent = `🐾 ${p.petName}`;
+        petNameBadge.classList.remove('hidden');
+      } else {
+        petNameBadge.classList.add('hidden');
+      }
+
       document.getElementById('detail-category').textContent = p.category;
       document.getElementById('detail-region').textContent = getRegionBadge(p.region);
 
@@ -1367,6 +1475,9 @@
       const msgBtn = document.getElementById('detail-message-btn');
       const isOtherAuthor = (!currentUser || p.author !== currentUser.nickname);
       msgBtn.classList.toggle('hidden', !isOtherAuthor);
+
+      const shareTip = document.getElementById('detail-share-message-tip');
+      shareTip.classList.toggle('hidden', !(p.category === '중고·나눔' && isOtherAuthor));
 
       document.getElementById('detail-content').textContent = p.content;
       document.getElementById('detail-likes').textContent = p.likes;
@@ -1438,19 +1549,139 @@
       document.getElementById('write-share-wrap').classList.toggle('hidden', cat !== '중고·나눔');
     }
 
-    function openWriteModal() {
-      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
+    function renderWriteMyPets() {
+      const wrap = document.getElementById('write-my-pets-wrap');
+      const list = document.getElementById('write-my-pets-list');
+      const clearBtn = document.getElementById('clear-pet-tag-btn');
+      if (!wrap || !list) return;
+
+      const pets = (currentUser && Array.isArray(currentUser.pets)) ? currentUser.pets : [];
+      if (!pets.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !selectedWritePetName);
+
+      list.innerHTML = pets.map(pet => {
+        const isSelected = selectedWritePetName === pet.name;
+        const icon = pet.species === '고양이' ? '🐱' : '🐶';
+        return `
+          <button type="button" onclick="selectWritePetTag('${pet.name.replace(/'/g, "\\'")}', '${pet.species}')" class="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full border transition ${isSelected ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-stone-700 border-amber-200 hover:border-amber-400'}">
+            <span>${icon}</span>
+            <span>${pet.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectWritePetTag(petName, species = '') {
+      if (!petName || selectedWritePetName === petName) {
+        selectedWritePetName = '';
+      } else {
+        selectedWritePetName = petName;
+        if (species === '강아지' || species === '고양이') {
+          document.getElementById('post-pet').value = species;
+        }
+      }
+      renderWriteMyPets();
+      saveWriteDraft();
+    }
+
+    function hasMeaningfulDraft() {
+      if (!writeDraft) return false;
+      return Boolean(
+        (writeDraft.title && writeDraft.title.trim()) ||
+        (writeDraft.content && writeDraft.content.trim()) ||
+        (Array.isArray(writeDraft.images) && writeDraft.images.length > 0) ||
+        Boolean(writeDraft.petName)
+      );
+    }
+
+    function updateDraftIndicator() {
+      const hasDraft = hasMeaningfulDraft();
+      const fabDot = document.getElementById('fab-draft-dot');
+      const savedBadge = document.getElementById('draft-saved-badge');
+      if (fabDot) fabDot.classList.toggle('hidden', !hasDraft);
+      if (savedBadge) savedBadge.classList.toggle('hidden', !hasDraft);
+    }
+
+    function saveWriteDraft() {
+      if (!currentUser) return;
+      const title = document.getElementById('post-title').value;
+      const content = document.getElementById('post-content').value;
+      if (!title.trim() && !content.trim() && !uploadedImages.length && !selectedWritePetName) {
+        writeDraft = null;
+        updateDraftIndicator();
+        return;
+      }
+      writeDraft = {
+        pet: document.getElementById('post-pet').value,
+        petName: selectedWritePetName,
+        category: document.getElementById('post-category').value,
+        region: document.getElementById('post-region').value,
+        shareStatus: document.getElementById('post-share-status').value,
+        title,
+        content,
+        images: [...uploadedImages]
+      };
+      updateDraftIndicator();
+    }
+
+    function resetWriteFormFields() {
+      selectedWritePetName = '';
       uploadedImages = [];
       document.getElementById('post-image').value = '';
-      renderWriteImageList();
-      if (currentCategory !== '전체') document.getElementById('post-category').value = currentCategory;
-      document.getElementById('post-region').value = currentUser.favoriteRegion || '전체';
+      document.getElementById('post-title').value = '';
+      document.getElementById('post-content').value = '';
+      document.getElementById('post-pet').value = '강아지';
+      document.getElementById('post-category').value = currentCategory !== '전체' ? currentCategory : '자유게시판';
+      document.getElementById('post-region').value = (currentUser && currentUser.favoriteRegion) || '전체';
       document.getElementById('post-share-status').value = '나눔중';
       onWriteCategoryChange();
+      renderWriteImageList();
+      renderWriteMyPets();
+    }
+
+    function applyDraftToWriteForm() {
+      if (!writeDraft) return;
+      document.getElementById('post-pet').value = writeDraft.pet || '강아지';
+      selectedWritePetName = writeDraft.petName || '';
+      document.getElementById('post-category').value = writeDraft.category || '자유게시판';
+      document.getElementById('post-region').value = writeDraft.region || '전체';
+      document.getElementById('post-share-status').value = writeDraft.shareStatus || '나눔중';
+      document.getElementById('post-title').value = writeDraft.title || '';
+      document.getElementById('post-content').value = writeDraft.content || '';
+      uploadedImages = Array.isArray(writeDraft.images) ? [...writeDraft.images] : [];
+      onWriteCategoryChange();
+      renderWriteImageList();
+      renderWriteMyPets();
+      document.getElementById('draft-restore-banner').classList.add('hidden');
+    }
+
+    function discardDraftAndReset() {
+      writeDraft = null;
+      resetWriteFormFields();
+      document.getElementById('draft-restore-banner').classList.add('hidden');
+      updateDraftIndicator();
+    }
+
+    function openWriteModal() {
+      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
+      resetWriteFormFields();
+      const restoreBanner = document.getElementById('draft-restore-banner');
+      if (hasMeaningfulDraft()) {
+        restoreBanner.classList.remove('hidden');
+      } else {
+        restoreBanner.classList.add('hidden');
+      }
+      updateDraftIndicator();
       document.getElementById('write-modal').classList.remove('hidden');
     }
 
     function closeWriteModal() {
+      saveWriteDraft();
       closePreviewModal();
       document.getElementById('write-modal').classList.add('hidden');
     }
@@ -1472,6 +1703,7 @@
         resizeImageToDataUrl(file, 1000, dataUrl => {
           uploadedImages.push(dataUrl);
           renderWriteImageList();
+          saveWriteDraft();
           if (!document.getElementById('preview-modal').classList.contains('hidden')) {
             renderPreviewImages();
           }
@@ -1509,6 +1741,7 @@
     function removeWriteImage(idx) {
       uploadedImages.splice(idx, 1);
       renderWriteImageList();
+      saveWriteDraft();
       if (!document.getElementById('preview-modal').classList.contains('hidden')) {
         renderPreviewImages();
       }
@@ -1521,6 +1754,7 @@
       uploadedImages[idx] = uploadedImages[targetIdx];
       uploadedImages[targetIdx] = temp;
       renderWriteImageList();
+      saveWriteDraft();
       if (!document.getElementById('preview-modal').classList.contains('hidden')) {
         renderPreviewImages();
       }
@@ -1535,6 +1769,15 @@
       const content = document.getElementById('post-content').value.trim();
 
       document.getElementById('preview-pet').textContent = getPetBadge(pet);
+
+      const previewPetNameBadge = document.getElementById('preview-pet-name-badge');
+      if (selectedWritePetName) {
+        previewPetNameBadge.textContent = `🐾 ${selectedWritePetName}`;
+        previewPetNameBadge.classList.remove('hidden');
+      } else {
+        previewPetNameBadge.classList.add('hidden');
+      }
+
       document.getElementById('preview-category').textContent = category;
       document.getElementById('preview-region').textContent = getRegionBadge(region);
 
@@ -1589,6 +1832,7 @@
       const newPost = {
         id: Date.now(),
         pet: document.getElementById('post-pet').value,
+        petName: selectedWritePetName || '',
         category,
         region: document.getElementById('post-region').value,
         title,
@@ -1604,12 +1848,12 @@
         newPost.shareStatus = document.getElementById('post-share-status').value || '나눔중';
       }
       posts.unshift(newPost);
-      document.getElementById('post-title').value = '';
-      document.getElementById('post-content').value = '';
-      uploadedImages = [];
-      renderWriteImageList();
+      writeDraft = null;
+      resetWriteFormFields();
+      updateDraftIndicator();
       currentPage = 1;
-      closeWriteModal();
+      closePreviewModal();
+      document.getElementById('write-modal').classList.add('hidden');
       renderPosts();
     }
     renderAuthArea(); renderOnboardingBanner(); renderPosts();
