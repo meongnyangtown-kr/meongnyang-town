@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>멍냥동네 - 우리동네 집사 정보통</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase SDK 연결 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://xlufnuyzfqvxaaqvlsqt.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_CixW7f1hHTsBiDl2gv5EUw_Wir5tvs6';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  </script>
 </head>
 <body class="bg-[#FAF8F5] text-stone-800 font-sans">
   <!-- 상단 네비게이션 -->
@@ -957,7 +964,7 @@
       document.getElementById('support-modal').classList.add('hidden');
     }
 
-function selectSupportType(type) {
+    function selectSupportType(type) {
       selectedSupportType = type;
       document.querySelectorAll('.support-type-btn').forEach(btn => {
         const isSelected = btn.getAttribute('data-type') === type;
@@ -2311,3 +2318,6 @@ function selectSupportType(type) {
   </script>
 </body>
 </html>
+```[cite: 8]
+
+키 넣고 저장하신 뒤, 사이트 열어서 **F12 → Console**에 `supabaseClient` 쳐보시고 잘 뜨는지 알려주세요!
