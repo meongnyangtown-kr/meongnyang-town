@@ -134,27 +134,86 @@
     <span id="fab-draft-dot" class="hidden w-2 h-2 rounded-full bg-white animate-pulse" title="임시저장된 글 있음"></span>
   </button>
 
-  <!-- 로그인/회원가입 모달 -->
+  <!-- 로그인 / 회원가입 / 아이디·비밀번호 찾기 모달 -->
   <div id="auth-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-40">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl">
+    <div class="bg-white rounded-2xl w-full max-w-sm max-h-[92vh] overflow-y-auto p-6 shadow-xl">
       <div class="flex items-center justify-between mb-4">
         <span class="font-extrabold text-lg text-stone-900">🐾 멍냥동네</span>
         <button onclick="closeAuthModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
       </div>
-      <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl mb-4 text-sm font-semibold">
-        <button id="tab-login" type="button" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-white text-stone-900 shadow-sm">로그인</button>
-        <button id="tab-signup" type="button" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-stone-500">회원가입</button>
-      </div>
-      <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
-        <div id="signup-nickname-wrap" class="hidden">
-          <input id="auth-nickname" type="text" maxlength="12" placeholder="집사 닉네임 (예: 찌니집사)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+
+      <!-- 기본 뷰: 로그인 / 회원가입 -->
+      <div id="auth-main-view">
+        <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl mb-4 text-sm font-semibold">
+          <button id="tab-login" type="button" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-white text-stone-900 shadow-sm">로그인</button>
+          <button id="tab-signup" type="button" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-stone-500">회원가입</button>
         </div>
-        <input id="auth-email" type="email" required placeholder="이메일 주소" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
-        <input id="auth-password" type="password" required minlength="6" placeholder="비밀번호 (6자 이상)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
-        <button id="auth-submit-btn" type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold py-3 rounded-xl">로그인하기</button>
-      </form>
-      <div class="mt-3 pt-3 border-t border-stone-100 text-center">
-        <button type="button" onclick="quickDemoLogin()" class="text-xs text-stone-400 hover:text-amber-600 underline">운영자 계정으로 바로 체험하기</button>
+        <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+          <div id="signup-nickname-wrap" class="hidden">
+            <input id="auth-nickname" type="text" maxlength="12" placeholder="집사 닉네임 (예: 찌니집사)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+          </div>
+          <input id="auth-email" type="email" required placeholder="이메일 주소" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+          <input id="auth-password" type="password" required minlength="6" placeholder="비밀번호 (6자 이상)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+          <button id="auth-submit-btn" type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold py-3 rounded-xl">로그인하기</button>
+        </form>
+
+        <!-- 아이디(가입 이메일) 찾기 · 비밀번호 재설정 링크 -->
+        <div class="mt-3 flex items-center justify-center gap-3 text-xs text-stone-500">
+          <button type="button" onclick="openRecoveryView('find-id')" class="hover:text-amber-700 font-semibold">아이디(이메일) 찾기</button>
+          <span class="text-stone-300">|</span>
+          <button type="button" onclick="openRecoveryView('reset-pw')" class="hover:text-amber-700 font-semibold">비밀번호 재설정</button>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-stone-100 text-center">
+          <button type="button" onclick="quickDemoLogin()" class="text-xs text-stone-400 hover:text-amber-600 underline">운영자 계정으로 바로 체험하기</button>
+        </div>
+      </div>
+
+      <!-- 계정 찾기 뷰: 아이디 찾기 / 비밀번호 재설정 -->
+      <div id="auth-recovery-view" class="hidden">
+        <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl mb-4 text-xs font-bold">
+          <button id="tab-find-id" type="button" onclick="switchRecoveryTab('find-id')" class="py-2 rounded-lg bg-white text-stone-900 shadow-sm">아이디(이메일) 찾기</button>
+          <button id="tab-reset-pw" type="button" onclick="switchRecoveryTab('reset-pw')" class="py-2 rounded-lg text-stone-500">비밀번호 재설정</button>
+        </div>
+
+        <!-- 1) 아이디(가입 이메일) 찾기 -->
+        <div id="panel-find-id" class="space-y-3">
+          <p class="text-xs text-stone-500 leading-relaxed">가입할 때 사용한 <strong>닉네임</strong>과 <strong>반려동물 이름</strong>을 입력하시면 가입 이메일 힌트를 찾아드려요.</p>
+          <input id="find-id-nickname" type="text" maxlength="12" placeholder="집사 닉네임 (예: 찌니집사)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+          <input id="find-id-petname" type="text" maxlength="15" placeholder="등록한 반려동물 이름 (선택 · 예: 찌니)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+          <button type="button" onclick="handleFindEmail()" class="w-full bg-stone-900 hover:bg-stone-800 text-white text-sm font-bold py-2.5 rounded-xl">이메일 힌트 찾기</button>
+
+          <div id="find-id-result" class="hidden rounded-xl p-3 text-xs leading-relaxed"></div>
+
+          <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 text-[11px] text-stone-600 leading-relaxed">
+            <p>💡 가입 이메일이 기억나지 않으시면 <strong>운영자 고객센터</strong>로 문의해 주세요.</p>
+            <button type="button" onclick="openSupportFromRecovery()" class="mt-1.5 inline-flex items-center gap-1 font-bold text-amber-800 hover:underline">
+              <span>📮 운영자 고객센터에 문의 남기기 →</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2) 비밀번호 재설정 (이메일 6자리 인증코드 → 새 비밀번호 설정) -->
+        <div id="panel-reset-pw" class="hidden space-y-3">
+          <p class="text-xs text-stone-500 leading-relaxed">가입하신 <strong>이메일 주소</strong>를 입력하면 6자리 인증코드를 발송해 새 비밀번호로 변경할 수 있어요.</p>
+          <div class="flex gap-1.5">
+            <input id="reset-pw-email" type="email" placeholder="가입한 이메일 주소" class="flex-1 border border-stone-300 rounded-xl p-2.5 text-sm" />
+            <button type="button" onclick="sendPasswordResetCode()" class="px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold whitespace-nowrap">코드 발송</button>
+          </div>
+
+          <div id="reset-pw-code-box" class="hidden space-y-2.5 pt-2 border-t border-stone-100">
+            <div id="reset-pw-code-notice" class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-[11px] text-sky-900 leading-relaxed"></div>
+            <input id="reset-pw-code-input" type="text" maxlength="6" placeholder="6자리 인증코드 입력" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm tracking-widest font-bold" />
+            <input id="reset-pw-new-password" type="password" minlength="6" placeholder="새 비밀번호 (6자 이상)" class="w-full border border-stone-300 rounded-xl p-2.5 text-sm" />
+            <button type="button" onclick="confirmPasswordReset()" class="w-full bg-stone-900 hover:bg-stone-800 text-white text-sm font-bold py-2.5 rounded-xl">비밀번호 변경 완료</button>
+          </div>
+
+          <div id="reset-pw-result" class="hidden rounded-xl p-3 text-xs leading-relaxed"></div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-stone-100 text-center">
+          <button type="button" onclick="closeRecoveryView()" class="text-xs font-bold text-stone-500 hover:text-stone-900">← 로그인 화면으로 돌아가기</button>
+        </div>
       </div>
     </div>
   </div>
@@ -185,7 +244,7 @@
 
         <div>
           <label for="support-message" class="block text-xs font-bold text-stone-700 mb-1.5">내용</label>
-          <textarea id="support-message" rows="4" required placeholder="불편한 점, 추가됐으면 하는 기능, 신고할 내용 등 무엇이든 편하게 적어주세요!" class="w-full border border-stone-300 rounded-xl p-3 text-xs leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
+          <textarea id="support-message" rows="4" required placeholder="불편한 점, 추가됐으면 하는 기능, 계정/신고 문의 등 무엇이든 편하게 적어주세요!" class="w-full border border-stone-300 rounded-xl p-3 text-xs leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
         </div>
 
         <div class="flex items-center justify-between pt-2 border-t border-stone-100">
@@ -499,10 +558,40 @@
       </div>
     </div>
   </div>
-
-  <script>
+<script>
     let currentPostId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '', activeThreadId = null, selectedWritePetName = '', writeDraft = null, contestSortMode = 'popular', selectedSupportType = '건의·아이디어';
+    let pendingResetEmail = '', pendingResetCode = '';
     const likedPostIds = new Set();
+
+    const registeredAccounts = [
+      {
+        email: 'admin@daengnyang.kr',
+        password: 'password123',
+        nickname: '운영자',
+        avatar: '',
+        favoriteRegion: '대구',
+        pets: [{ id: 1, species: '강아지', name: '찌니', desc: '산책왕' }],
+        isAdmin: true
+      },
+      {
+        email: 'jjini_love@naver.com',
+        password: 'password123',
+        nickname: '찌니집사',
+        avatar: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=160&q=80',
+        favoriteRegion: '대구',
+        pets: [{ id: 101, species: '강아지', name: '찌니', desc: '산책왕' }],
+        isAdmin: false
+      },
+      {
+        email: 'cheese_cat@gmail.com',
+        password: 'password123',
+        nickname: '치즈냥집사',
+        avatar: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=160&q=80',
+        favoriteRegion: '서울',
+        pets: [{ id: 102, species: '고양이', name: '치즈', desc: '햇살맛집' }],
+        isAdmin: false
+      }
+    ];
 
     const categoryNotices = {
       '전체': {
@@ -572,6 +661,24 @@
         ]
       }
     ];
+
+    function maskEmail(email) {
+      const [local, domain] = String(email || '').split('@');
+      if (!domain) return email;
+      const visible = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 3);
+      return `${visible}***@${domain}`;
+    }
+
+    function syncCurrentUserToAccounts() {
+      if (!currentUser) return;
+      const acc = registeredAccounts.find(a => a.email.toLowerCase() === currentUser.email.toLowerCase());
+      if (acc) {
+        acc.nickname = currentUser.nickname;
+        acc.avatar = currentUser.avatar || '';
+        acc.favoriteRegion = currentUser.favoriteRegion || '전체';
+        acc.pets = Array.isArray(currentUser.pets) ? [...currentUser.pets] : [];
+      }
+    }
 
     function getUnreadMessageCount() {
       if (!currentUser) return 0;
@@ -832,13 +939,18 @@
 
     function openSupportModal(defaultType = '건의·아이디어') {
       if (!currentUser) {
-        alert('로그인 후 운영자에게 문의·의견을 보낼 수 있어요.');
+        alert('로그인 후 운영자에게 문의·의견을 보낼 수 있어요.\n(아이디/비밀번호를 잊으신 경우 운영자 체험 계정으로 접속해 문의해 주세요!)');
         openAuthModal('login');
         return;
       }
       selectSupportType(defaultType);
       document.getElementById('support-message').value = '';
       document.getElementById('support-modal').classList.remove('hidden');
+    }
+
+    function openSupportFromRecovery() {
+      closeAuthModal();
+      openSupportModal('신고·기타');
     }
 
     function closeSupportModal() {
@@ -873,7 +985,7 @@
               id: 'm-welcome-' + Date.now(),
               sender: partnerName,
               senderAvatar: '',
-              text: '안녕하세요! 멍냥동네 운영자입니다 🐾\n불편한 점, 기능 아이디어, 신고사항 등을 남겨주시면 확인 후 답변드릴게요!',
+              text: '안녕하세요! 멍냥동네 운영자입니다 🐾\n불편한 점, 기능 아이디어, 계정/신고 문의 등을 남겨주시면 확인 후 답변드릴게요!',
               time: '안내'
             }
           ]
@@ -1159,8 +1271,16 @@
       openMessageModal(thread.id);
     }
 
-    function openAuthModal(m = 'login') { switchAuthMode(m); document.getElementById('auth-modal').classList.remove('hidden'); }
-    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+    function openAuthModal(m = 'login') {
+      closeRecoveryView();
+      switchAuthMode(m);
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+      closeRecoveryView();
+    }
 
     function switchAuthMode(m) {
       authMode = m;
@@ -1173,25 +1293,192 @@
       document.getElementById('tab-login').className = !isS ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
     }
 
+    function openRecoveryView(tab = 'find-id') {
+      document.getElementById('auth-main-view').classList.add('hidden');
+      document.getElementById('auth-recovery-view').classList.remove('hidden');
+      switchRecoveryTab(tab);
+    }
+
+    function closeRecoveryView() {
+      document.getElementById('auth-recovery-view').classList.add('hidden');
+      document.getElementById('auth-main-view').classList.remove('hidden');
+      document.getElementById('find-id-result').classList.add('hidden');
+      document.getElementById('reset-pw-result').classList.add('hidden');
+      document.getElementById('reset-pw-code-box').classList.add('hidden');
+      pendingResetEmail = '';
+      pendingResetCode = '';
+    }
+
+    function switchRecoveryTab(tab) {
+      const isFindId = tab === 'find-id';
+      document.getElementById('panel-find-id').classList.toggle('hidden', !isFindId);
+      document.getElementById('panel-reset-pw').classList.toggle('hidden', isFindId);
+      document.getElementById('tab-find-id').className = isFindId
+        ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm'
+        : 'py-2 rounded-lg text-stone-500';
+      document.getElementById('tab-reset-pw').className = !isFindId
+        ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm'
+        : 'py-2 rounded-lg text-stone-500';
+    }
+
+    function handleFindEmail() {
+      const nick = document.getElementById('find-id-nickname').value.trim();
+      const petName = document.getElementById('find-id-petname').value.trim();
+      const resBox = document.getElementById('find-id-result');
+
+      if (!nick) {
+        alert('가입 시 사용한 닉네임을 입력해 주세요.');
+        document.getElementById('find-id-nickname').focus();
+        return;
+      }
+
+      const nickMatches = registeredAccounts.filter(a => a.nickname === nick);
+      resBox.classList.remove('hidden');
+
+      if (!nickMatches.length) {
+        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-800';
+        resBox.innerHTML = `<strong>일치하는 닉네임을 찾지 못했어요.</strong><br/>입력한 닉네임을 다시 확인하시거나 아래 고객센터로 문의해 주세요.`;
+        return;
+      }
+
+      if (petName) {
+        const bothMatches = nickMatches.filter(a => Array.isArray(a.pets) && a.pets.some(p => p.name === petName));
+        if (bothMatches.length) {
+          const hints = bothMatches.map(a => `• <strong>${maskEmail(a.email)}</strong>`).join('<br/>');
+          resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
+          resBox.innerHTML = `🎉 일치하는 가입 계정을 찾았어요!<br/><div class="mt-1">${hints}</div>`;
+          return;
+        }
+        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-amber-50 border border-amber-200 text-amber-900';
+        resBox.innerHTML = `닉네임은 일치하지만 반려동물 이름이 맞지 않아요.<br/>반려동물을 아직 등록하지 않았다면 반려동물 칸을 비우고 다시 조회해 보세요.`;
+        return;
+      }
+
+      const hints = nickMatches.map(a => `• <strong>${maskEmail(a.email)}</strong>`).join('<br/>');
+      resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
+      resBox.innerHTML = `🔍 입력하신 닉네임과 일치하는 이메일 힌트예요:<br/><div class="mt-1">${hints}</div>`;
+    }
+
+    function sendPasswordResetCode() {
+      const email = document.getElementById('reset-pw-email').value.trim().toLowerCase();
+      const resBox = document.getElementById('reset-pw-result');
+      const codeBox = document.getElementById('reset-pw-code-box');
+      const noticeBox = document.getElementById('reset-pw-code-notice');
+
+      if (!email || !email.includes('@')) {
+        alert('올바른 이메일 주소를 입력해 주세요.');
+        document.getElementById('reset-pw-email').focus();
+        return;
+      }
+
+      const acc = registeredAccounts.find(a => a.email.toLowerCase() === email);
+      resBox.classList.add('hidden');
+
+      if (!acc) {
+        codeBox.classList.add('hidden');
+        resBox.classList.remove('hidden');
+        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-800';
+        resBox.innerHTML = `해당 이메일로 가입된 계정을 찾을 수 없어요.<br/><strong>아이디(이메일) 찾기</strong>에서 가입 이메일을 먼저 확인해 보세요.`;
+        return;
+      }
+
+      pendingResetEmail = acc.email;
+      pendingResetCode = String(Math.floor(100000 + Math.random() * 900000));
+      document.getElementById('reset-pw-code-input').value = '';
+      document.getElementById('reset-pw-new-password').value = '';
+      noticeBox.innerHTML = `📩 <strong>${acc.email}</strong>로 인증코드를 발송했어요.<br/><span class="text-sky-700">(프로토타입 테스트 코드: <strong>${pendingResetCode}</strong>)</span>`;
+      codeBox.classList.remove('hidden');
+    }
+
+    function confirmPasswordReset() {
+      const codeInput = document.getElementById('reset-pw-code-input').value.trim();
+      const newPw = document.getElementById('reset-pw-new-password').value;
+      const resBox = document.getElementById('reset-pw-result');
+
+      if (!pendingResetEmail || !pendingResetCode) {
+        alert('먼저 인증코드를 발송해 주세요.');
+        return;
+      }
+      if (codeInput !== pendingResetCode) {
+        alert('6자리 인증코드가 일치하지 않아요. 다시 확인해 주세요.');
+        return;
+      }
+      if (!newPw || newPw.length < 6) {
+        alert('새 비밀번호는 6자 이상 입력해 주세요.');
+        return;
+      }
+
+      const acc = registeredAccounts.find(a => a.email.toLowerCase() === pendingResetEmail.toLowerCase());
+      if (acc) {
+        acc.password = newPw;
+      }
+
+      document.getElementById('reset-pw-code-box').classList.add('hidden');
+      resBox.classList.remove('hidden');
+      resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
+      resBox.innerHTML = `✅ 비밀번호가 성공적으로 변경되었어요!<br/>로그인 화면으로 돌아가 <strong>${pendingResetEmail}</strong>과 새 비밀번호로 로그인해 보세요.`;
+      pendingResetEmail = '';
+      pendingResetCode = '';
+    }
+
     function handleAuthSubmit(e) {
       e.preventDefault();
       const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
       const rawNick = document.getElementById('auth-nickname').value.trim();
       const isNewSignup = authMode === 'signup';
-      if (isNewSignup && rawNick.length < 2) {
-        alert('닉네임은 2자 이상 입력해 주세요.');
-        return;
+
+      if (isNewSignup) {
+        if (rawNick.length < 2) {
+          alert('닉네임은 2자 이상 입력해 주세요.');
+          return;
+        }
+        const exists = registeredAccounts.some(a => a.email.toLowerCase() === email.toLowerCase());
+        if (exists) {
+          alert('이미 가입된 이메일 주소예요. 로그인하거나 아이디 찾기/비밀번호 재설정을 이용해 주세요.');
+          return;
+        }
+        const newAcc = {
+          email,
+          password,
+          nickname: rawNick,
+          avatar: '',
+          favoriteRegion: '전체',
+          pets: [],
+          isAdmin: false
+        };
+        registeredAccounts.push(newAcc);
+        currentUser = {
+          ...newAcc,
+          pets: [],
+          needsProfileSetup: true
+        };
+      } else {
+        const matchedAcc = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
+        if (matchedAcc) {
+          if (matchedAcc.password && matchedAcc.password !== password) {
+            alert('비밀번호가 일치하지 않아요. 비밀번호 재설정을 이용해 새 비밀번호로 변경해 보세요.');
+            return;
+          }
+          currentUser = {
+            ...matchedAcc,
+            pets: Array.isArray(matchedAcc.pets) ? [...matchedAcc.pets] : [],
+            needsProfileSetup: false
+          };
+        } else {
+          const fallbackNick = email.split('@')[0] || '집사';
+          currentUser = {
+            email,
+            nickname: fallbackNick,
+            avatar: '',
+            favoriteRegion: '전체',
+            pets: [],
+            isAdmin: false,
+            needsProfileSetup: false
+          };
+        }
       }
-      const nick = isNewSignup ? rawNick : email.split('@')[0];
-      currentUser = {
-        email,
-        nickname: nick,
-        avatar: '',
-        favoriteRegion: '전체',
-        pets: [],
-        isAdmin: false,
-        needsProfileSetup: isNewSignup
-      };
+
       closeAuthModal();
       renderAuthArea();
       renderOnboardingBanner();
@@ -1199,13 +1486,17 @@
     }
 
     function quickDemoLogin() {
-      currentUser = {
+      const adminAcc = registeredAccounts.find(a => a.nickname === '운영자') || {
         email: 'admin@daengnyang.kr',
         nickname: '운영자',
         avatar: '',
         favoriteRegion: '대구',
         pets: [{ id: 1, species: '강아지', name: '찌니', desc: '산책왕' }],
-        isAdmin: true,
+        isAdmin: true
+      };
+      currentUser = {
+        ...adminAcc,
+        pets: Array.isArray(adminAcc.pets) ? [...adminAcc.pets] : [],
         needsProfileSetup: false
       };
       closeAuthModal();
@@ -1295,6 +1586,7 @@
       currentUser.avatar = draftAvatarBase64 || '';
       currentUser.favoriteRegion = document.getElementById('mypage-region-select').value || '전체';
       currentUser.needsProfileSetup = false;
+      syncCurrentUserToAccounts();
 
       posts.forEach(p => {
         if (p.author === prevNick || p.author === nextNick) {
@@ -1366,6 +1658,7 @@
       if (!Array.isArray(currentUser.pets)) currentUser.pets = [];
       currentUser.pets.push({ id: Date.now(), species, name, desc });
       currentUser.needsProfileSetup = false;
+      syncCurrentUserToAccounts();
       renderOnboardingBanner();
       renderAuthArea();
       nameInput.value = '';
@@ -1376,6 +1669,7 @@
     function deletePetProfile(petId) {
       if (!currentUser || !Array.isArray(currentUser.pets)) return;
       currentUser.pets = currentUser.pets.filter(p => p.id !== petId);
+      syncCurrentUserToAccounts();
       renderPetProfiles();
     }
 
@@ -1812,32 +2106,35 @@
       document.getElementById('post-pet').value = writeDraft.pet || '강아지';
       selectedWritePetName = writeDraft.petName || '';
       document.getElementById('post-category').value = writeDraft.category || '자유게시판';
-      document.getElementById('post-region').value = writeDraft.region || '전체';
+      document.getElementById('post-region').value = writeDraft.region || ((currentUser && currentUser.favoriteRegion) || '전체');
       document.getElementById('post-share-status').value = writeDraft.shareStatus || '나눔중';
       document.getElementById('post-title').value = writeDraft.title || '';
       document.getElementById('post-content').value = writeDraft.content || '';
       uploadedImages = Array.isArray(writeDraft.images) ? [...writeDraft.images] : [];
+      document.getElementById('post-image').value = '';
       onWriteCategoryChange();
       renderWriteImageList();
       renderWriteMyPets();
       document.getElementById('draft-restore-banner').classList.add('hidden');
+      updateDraftIndicator();
     }
 
     function discardDraftAndReset() {
       writeDraft = null;
-      resetWriteFormFields();
-      document.getElementById('draft-restore-banner').classList.add('hidden');
       updateDraftIndicator();
+      document.getElementById('draft-restore-banner').classList.add('hidden');
+      resetWriteFormFields();
     }
 
     function openWriteModal() {
       if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
-      resetWriteFormFields();
-      const restoreBanner = document.getElementById('draft-restore-banner');
+      const banner = document.getElementById('draft-restore-banner');
       if (hasMeaningfulDraft()) {
-        restoreBanner.classList.remove('hidden');
+        resetWriteFormFields();
+        banner.classList.remove('hidden');
       } else {
-        restoreBanner.classList.add('hidden');
+        banner.classList.add('hidden');
+        resetWriteFormFields();
       }
       updateDraftIndicator();
       document.getElementById('write-modal').classList.remove('hidden');
@@ -1845,138 +2142,128 @@
 
     function closeWriteModal() {
       saveWriteDraft();
-      closePreviewModal();
       document.getElementById('write-modal').classList.add('hidden');
     }
 
-    function handleWriteImages(e) {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      const remaining = 10 - uploadedImages.length;
-      if (remaining <= 0) {
-        alert('사진은 최대 10장까지 첨부할 수 있어요.');
-        e.target.value = '';
-        return;
-      }
-      const targetFiles = files.slice(0, remaining);
-      if (files.length > remaining) {
-        alert(`최대 10장까지 첨부 가능해서 ${remaining}장만 추가했어요.`);
-      }
-      targetFiles.forEach(file => {
-        resizeImageToDataUrl(file, 1000, dataUrl => {
-          uploadedImages.push(dataUrl);
-          renderWriteImageList();
-          saveWriteDraft();
-          if (!document.getElementById('preview-modal').classList.contains('hidden')) {
-            renderPreviewImages();
-          }
-        });
-      });
-      e.target.value = '';
-    }
-
     function renderWriteImageList() {
+      const list = document.getElementById('write-image-list');
       const countEl = document.getElementById('uploaded-image-count');
-      const listEl = document.getElementById('write-image-list');
       if (countEl) countEl.textContent = uploadedImages.length;
-      if (!listEl) return;
 
       if (!uploadedImages.length) {
-        listEl.innerHTML = '';
-        listEl.classList.add('hidden');
+        list.innerHTML = '';
+        list.classList.add('hidden');
         return;
       }
 
-      listEl.classList.remove('hidden');
-      listEl.innerHTML = uploadedImages.map((src, idx) => `
-        <div class="relative aspect-square rounded-xl overflow-hidden border border-stone-200 bg-stone-100">
+      list.classList.remove('hidden');
+      list.innerHTML = uploadedImages.map((src, idx) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden border border-stone-200 bg-stone-100 group">
           <img src="${src}" class="w-full h-full object-cover" />
-          <span class="absolute top-1 left-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-black/65 text-white">${idx + 1}</span>
-          <button type="button" onclick="removeWriteImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center">✕</button>
-          <div class="absolute bottom-1 inset-x-1 flex justify-between">
-            ${idx > 0 ? `<button type="button" onclick="moveWriteImage(${idx}, -1)" class="px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold">◀</button>` : `<span></span>`}
-            ${idx < uploadedImages.length - 1 ? `<button type="button" onclick="moveWriteImage(${idx}, 1)" class="px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold">▶</button>` : `<span></span>`}
+          <span class="absolute top-1.5 left-1.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-black/65 text-white">${idx + 1}</span>
+          <button type="button" onclick="removeWriteImage(${idx})" title="삭제" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center transition">✕</button>
+          <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1">
+            <button type="button" onclick="moveWriteImage(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-black/65 disabled:opacity-30 text-white text-[10px] font-bold">◀</button>
+            <button type="button" onclick="moveWriteImage(${idx}, 1)" ${idx === uploadedImages.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-black/65 disabled:opacity-30 text-white text-[10px] font-bold">▶</button>
           </div>
         </div>
       `).join('');
     }
 
-    function removeWriteImage(idx) {
-      uploadedImages.splice(idx, 1);
-      renderWriteImageList();
-      saveWriteDraft();
-      if (!document.getElementById('preview-modal').classList.contains('hidden')) {
-        renderPreviewImages();
-      }
-    }
-
-    function moveWriteImage(idx, dir) {
-      const targetIdx = idx + dir;
+    function moveWriteImage(idx, delta) {
+      const targetIdx = idx + delta;
       if (targetIdx < 0 || targetIdx >= uploadedImages.length) return;
       const temp = uploadedImages[idx];
       uploadedImages[idx] = uploadedImages[targetIdx];
       uploadedImages[targetIdx] = temp;
       renderWriteImageList();
       saveWriteDraft();
-      if (!document.getElementById('preview-modal').classList.contains('hidden')) {
-        renderPreviewImages();
+    }
+
+    function removeWriteImage(idx) {
+      uploadedImages.splice(idx, 1);
+      renderWriteImageList();
+      saveWriteDraft();
+    }
+
+    function handleWriteImages(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      const availableSlots = 10 - uploadedImages.length;
+      if (availableSlots <= 0) {
+        alert('사진은 최대 10장까지 첨부할 수 있어요.');
+        e.target.value = '';
+        return;
       }
+
+      const selectedFiles = files.slice(0, availableSlots);
+      if (files.length > availableSlots) {
+        alert(`최대 10장까지만 첨부되어 ${selectedFiles.length}장만 추가되었어요.`);
+      }
+
+      let remaining = selectedFiles.length;
+      selectedFiles.forEach(file => {
+        resizeImageToDataUrl(file, 900, dataUrl => {
+          uploadedImages.push(dataUrl);
+          remaining -= 1;
+          if (remaining === 0) {
+            renderWriteImageList();
+            saveWriteDraft();
+            e.target.value = '';
+          }
+        });
+      });
     }
 
     function openPreviewModal() {
+      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
       const pet = document.getElementById('post-pet').value;
       const category = document.getElementById('post-category').value;
       const region = document.getElementById('post-region').value;
       const shareStatus = document.getElementById('post-share-status').value;
-      const title = document.getElementById('post-title').value.trim();
-      const content = document.getElementById('post-content').value.trim();
+      const title = document.getElementById('post-title').value.trim() || '(제목 미입력)';
+      const content = document.getElementById('post-content').value.trim() || '(내용 미입력)';
 
       document.getElementById('preview-pet').textContent = getPetBadge(pet);
 
-      const previewPetNameBadge = document.getElementById('preview-pet-name-badge');
+      const petNameBadge = document.getElementById('preview-pet-name-badge');
       if (selectedWritePetName) {
-        previewPetNameBadge.textContent = `🐾 ${selectedWritePetName}`;
-        previewPetNameBadge.classList.remove('hidden');
+        petNameBadge.textContent = `🐾 ${selectedWritePetName}`;
+        petNameBadge.classList.remove('hidden');
       } else {
-        previewPetNameBadge.classList.add('hidden');
+        petNameBadge.classList.add('hidden');
       }
 
       document.getElementById('preview-category').textContent = category;
       document.getElementById('preview-region').textContent = getRegionBadge(region);
 
-      const previewShareBadge = document.getElementById('preview-share-badge');
+      const shareBadge = document.getElementById('preview-share-badge');
       if (category === '중고·나눔') {
         const isDone = shareStatus === '나눔완료';
-        previewShareBadge.textContent = shareStatus;
-        previewShareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}`;
+        shareBadge.textContent = shareStatus;
+        shareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}`;
       } else {
-        previewShareBadge.classList.add('hidden');
+        shareBadge.classList.add('hidden');
       }
 
-      document.getElementById('preview-title').textContent = title || '(제목을 아직 입력하지 않았어요)';
-      document.getElementById('preview-meta').innerHTML = `${renderAuthorInline(currentUser ? currentUser.nickname : '집사', currentUser ? currentUser.avatar : '', 'w-5 h-5 text-[11px]')}<span>· 방금 전 (미리보기)</span>`;
-      document.getElementById('preview-content').textContent = content || '(본문 내용을 아직 입력하지 않았어요)';
+      document.getElementById('preview-title').textContent = title;
+      document.getElementById('preview-meta').innerHTML = `${renderAuthorInline(currentUser.nickname, currentUser.avatar, 'w-5 h-5 text-[11px]')}<span>· 방금 전 (등록 예정)</span>`;
+      document.getElementById('preview-content').textContent = content;
 
-      renderPreviewImages();
-      document.getElementById('preview-modal').classList.remove('hidden');
-    }
-
-    function renderPreviewImages() {
-      const wrap = document.getElementById('preview-images-wrap');
-      if (!wrap) return;
-      if (!uploadedImages.length) {
-        wrap.innerHTML = `<p class="text-xs text-stone-400 bg-stone-50 rounded-xl py-4 text-center">첨부된 사진이 없어요.</p>`;
-        return;
-      }
-      wrap.innerHTML = uploadedImages.map((src, idx) => `
-        <div class="relative rounded-xl overflow-hidden border border-stone-200">
-          <img src="${src}" class="w-full max-h-80 object-cover" />
-          <div class="absolute top-2.5 inset-x-2.5 flex items-center justify-between">
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/60 text-white">${idx + 1}번 사진 / 총 ${uploadedImages.length}장</span>
-            <button type="button" onclick="removeWriteImage(${idx})" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/90 hover:bg-rose-600 text-white">이 사진 지우기</button>
+      const pw = document.getElementById('preview-images-wrap');
+      if (uploadedImages.length) {
+        pw.innerHTML = uploadedImages.map((src, idx) => `
+          <div class="relative">
+            <img src="${src}" class="w-full max-h-80 object-cover rounded-xl border border-stone-100" />
+            ${uploadedImages.length > 1 ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/55 text-white">${idx + 1} / ${uploadedImages.length}</span>` : ''}
           </div>
-        </div>
-      `).join('');
+        `).join('');
+      } else {
+        pw.innerHTML = '';
+      }
+
+      document.getElementById('preview-modal').classList.remove('hidden');
     }
 
     function closePreviewModal() {
@@ -1989,37 +2276,38 @@
     }
 
     function addPost() {
+      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
       const title = document.getElementById('post-title').value.trim(), content = document.getElementById('post-content').value.trim();
-      if (!title || !content) return alert('제목과 내용을 입력하세요.');
       const category = document.getElementById('post-category').value;
-      const newPost = {
+      const region = document.getElementById('post-region').value;
+      const shareStatus = category === '중고·나눔' ? document.getElementById('post-share-status').value : undefined;
+      if (!title || !content) return alert('제목과 내용을 모두 입력해주세요.');
+      posts.unshift({
         id: Date.now(),
         pet: document.getElementById('post-pet').value,
-        petName: selectedWritePetName || '',
+        petName: selectedWritePetName,
         category,
-        region: document.getElementById('post-region').value,
+        region,
+        ...(shareStatus ? { shareStatus } : {}),
         title,
         content,
         author: currentUser.nickname,
         avatar: currentUser.avatar || '',
         time: '방금 전',
-        likes: 1,
+        likes: 0,
         images: [...uploadedImages],
         comments: []
-      };
-      if (category === '중고·나눔') {
-        newPost.shareStatus = document.getElementById('post-share-status').value || '나눔중';
-      }
-      posts.unshift(newPost);
+      });
       writeDraft = null;
-      resetWriteFormFields();
       updateDraftIndicator();
-      currentPage = 1;
-      closePreviewModal();
       document.getElementById('write-modal').classList.add('hidden');
+      currentPage = 1;
       renderPosts();
     }
-    renderAuthArea(); renderOnboardingBanner(); renderPosts();
+
+    renderAuthArea();
+    renderOnboardingBanner();
+    renderPosts();
   </script>
 </body>
 </html>
