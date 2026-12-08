@@ -584,6 +584,118 @@
     const STORAGE_BUCKET = 'pet-images';
     const ADMIN_EMAILS = ['meongnyang.town@gmail.com'];
 
+    function toKoreanErrorMessage(error, context = 'general') {
+      const rawMessage = typeof error === 'string'
+        ? error
+        : (error?.message || error?.error_description || error?.msg || '');
+      const code = String(error?.code || '').toLowerCase();
+      const status = Number(error?.status || error?.statusCode || 0);
+      const msg = rawMessage.toLowerCase();
+
+      if (
+        code === 'user_already_exists' ||
+        code === 'email_exists' ||
+        msg.includes('user already registered') ||
+        msg.includes('already registered') ||
+        msg.includes('already exists') ||
+        msg.includes('duplicate key value')
+      ) {
+        return '이미 가입된 이메일 주소예요. 로그인 탭에서 바로 로그인해 주세요!';
+      }
+
+      if (
+        code === 'invalid_credentials' ||
+        msg.includes('invalid login credentials') ||
+        msg.includes('invalid email or password')
+      ) {
+        return '이메일 또는 비밀번호가 일치하지 않아요. 다시 확인해 주세요.';
+      }
+
+      if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
+        return '이메일 인증이 아직 완료되지 않았어요. 메일함을 확인해 주세요.';
+      }
+
+      if (
+        msg.includes('unable to validate email address') ||
+        msg.includes('invalid email') ||
+        msg.includes('email address is invalid')
+      ) {
+        return '이메일 주소 형식이 올바르지 않아요. 다시 입력해 주세요.';
+      }
+
+      if (
+        msg.includes('password should be at least') ||
+        msg.includes('weak password') ||
+        msg.includes('password is too short')
+      ) {
+        return '비밀번호는 6자 이상으로 입력해 주세요.';
+      }
+
+      if (
+        status === 429 ||
+        code === 'over_request_rate_limit' ||
+        code === 'over_email_send_rate_limit' ||
+        msg.includes('too many requests') ||
+        msg.includes('rate limit') ||
+        msg.includes('for security purposes, you can only request this')
+      ) {
+        return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
+      }
+
+      if (
+        status === 401 ||
+        code === 'session_not_found' ||
+        msg.includes('jwt expired') ||
+        msg.includes('session expired') ||
+        msg.includes('refresh_token_not_found') ||
+        msg.includes('auth session missing')
+      ) {
+        return '로그인 상태가 만료되었어요. 다시 로그인해 주세요.';
+      }
+
+      if (
+        status === 403 ||
+        msg.includes('row-level security') ||
+        msg.includes('permission denied') ||
+        msg.includes('not allowed')
+      ) {
+        return '이 작업을 진행할 권한이 없어요. 로그인 상태를 확인해 주세요.';
+      }
+
+      if (
+        msg.includes('payload too large') ||
+        msg.includes('file size') ||
+        msg.includes('exceeded the maximum allowed size')
+      ) {
+        return '사진 용량이 너무 커요. 다른 사진으로 다시 시도해 주세요.';
+      }
+
+      if (msg.includes('mime type') || msg.includes('unsupported media type')) {
+        return '지원하지 않는 이미지 형식이에요. JPG 또는 PNG 사진을 사용해 주세요.';
+      }
+
+      if (
+        msg.includes('failed to fetch') ||
+        msg.includes('networkerror') ||
+        msg.includes('network request failed') ||
+        msg.includes('load failed')
+      ) {
+        return '네트워크 연결이 원활하지 않아요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+      }
+
+      if (context === 'signup') {
+        return '회원가입 중 문제가 발생했어요. 입력 내용을 확인한 뒤 다시 시도해 주세요.';
+      }
+      if (context === 'login') {
+        return '로그인 중 문제가 발생했어요. 잠시 후 다시 시도해 주세요.';
+      }
+      if (context === 'upload') {
+        return '사진 업로드 중 문제가 발생했어요. 잠시 후 다시 시도해 주세요.';
+      }
+
+      return '일시적인 오류가 발생했어요. 잠시 후 다시 시도해 주세요.';
+    }
+
     function isAdminEmail(email) {
       if (!email) return false;
       const target = String(email).trim().toLowerCase();
@@ -619,7 +731,7 @@
       },
       '멍냥스타': {
         badge: '🏆 매월 이달의 멍냥스타',
-        text: '좋아요 1위 아이를 이달의 멍냥스타로 선정하고 명예 랭킹에 올려드려요! 👉',
+        text: '멍냥스타에 좋아요 1위 아이를 이달의 멍냥스타로 선정하고 명예 랭킹에 올려드려요!',
         emoji: '👑'
       },
       '사료·용품 후기': {
@@ -891,10 +1003,10 @@
           options: { redirectTo }
         });
         if (error) {
-          alert('구글 로그인 시작 중 오류가 발생했어요: ' + error.message);
+          alert(toKoreanErrorMessage(error, 'login'));
         }
       } catch (err) {
-        alert('구글 로그인 연결을 확인해 주세요: ' + (err?.message || err));
+        alert(toKoreanErrorMessage(err, 'login'));
       }
     }
 
@@ -1956,14 +2068,14 @@
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) {
           resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
-          resBox.textContent = '재설정 메일 발송 중 안내: ' + error.message;
+          resBox.textContent = toKoreanErrorMessage(error, 'general');
           return;
         }
         resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
         resBox.innerHTML = `<strong>${maskEmail(email)}</strong>으로 비밀번호 재설정 메일을 발송했어요! 메일함(스팸함 포함)에서 안내 링크를 눌러 새 비밀번호를 설정해 주세요.`;
       } catch (err) {
         resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
-        resBox.textContent = '재설정 메일 발송 중 오류가 발생했어요: ' + (err?.message || err);
+        resBox.textContent = toKoreanErrorMessage(err, 'general');
       }
     }
 
@@ -1996,7 +2108,7 @@
             }
           });
           if (error) {
-            alert('회원가입 중 오류가 발생했어요: ' + error.message);
+            alert(toKoreanErrorMessage(error, 'signup'));
             return;
           }
 
@@ -2022,28 +2134,23 @@
             upsertLocalAccount(pendingProfile);
             await saveProfileToDB(pendingProfile);
             closeAuthModal();
-            alert(`${email} 주소로 인증 메일을 발송했어요! 메일함에서 인증을 완료한 뒤 로그인해 주세요.`);
+            alert(`${nickInput}님, 멍냥동네 가입이 완료되었어요! 바로 로그인해 보세요 🐾`);
           }
         } catch (err) {
-          alert('회원가입 연결을 확인해 주세요: ' + (err?.message || err));
+          alert(toKoreanErrorMessage(err, 'signup'));
         }
       } else {
         try {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) {
-            const msg = String(error.message || '');
-            if (msg.toLowerCase().includes('email not confirmed')) {
-              alert('아직 이메일 인증이 완료되지 않았어요. 가입 시 발송된 인증 메일을 먼저 확인해 주세요!');
-            } else {
-              alert('이메일 또는 비밀번호를 다시 확인해 주세요: ' + error.message);
-            }
+            alert(toKoreanErrorMessage(error, 'login'));
             return;
           }
           if (data?.session) {
             await applySupabaseSession(data.session);
           }
         } catch (err) {
-          alert('로그인 연결을 확인해 주세요: ' + (err?.message || err));
+          alert(toKoreanErrorMessage(err, 'login'));
         }
       }
     }
