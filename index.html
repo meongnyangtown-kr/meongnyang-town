@@ -324,6 +324,7 @@
         <div class="flex items-center gap-2">
           <span class="text-xl">🏡</span>
           <h2 class="font-extrabold text-lg text-stone-900">마이페이지</h2>
+        <div id="admin-stats-box" class="hidden mb-4"></div>
         </div>
         <button onclick="closeMyPageModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
       </div>
@@ -578,6 +579,7 @@
     let currentPostId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '', activeThreadId = null, selectedWritePetName = '', writeDraft = null, contestSortMode = 'popular', selectedSupportType = '건의·아이디어';
     let pendingResetEmail = '', pendingResetCode = '';
     const likedPostIds = new Set();
+    const registeredAccounts = [];
 
     const ADMIN_EMAILS = ['meongnyang.town@gmail.com'];
 
@@ -587,17 +589,12 @@
       return ADMIN_EMAILS.some(e => e.toLowerCase() === target);
     }
 
-    const registeredAccounts = [
-      {
-        email: 'meongnyang.town@gmail.com',
-        password: '',
-        nickname: '운영자',
-        avatar: '',
-        favoriteRegion: '대구',
-        pets: [],
-        isAdmin: true
-      }
-    ];
+    function upsertLocalAccount(acc) {
+      if (!acc || !acc.email) return;
+      const idx = registeredAccounts.findIndex(a => a.email.toLowerCase() === acc.email.toLowerCase());
+      if (idx === -1) registeredAccounts.push(acc);
+      else registeredAccounts[idx] = { ...registeredAccounts[idx], ...acc };
+    }
 
     const categoryNotices = {
       '전체': {
@@ -633,8 +630,196 @@
     };
 
     const lastMonthWinner = null;
-    const posts = [];
-    const messageThreads = [];
+    let posts = [];
+    let messageThreads = [];
+
+    // --- Supabase DB 헬퍼 함수들 ---
+    function mapDbPostRow(row, commentsList = []) {
+      let imgs = [];
+      if (Array.isArray(row.images)) imgs = row.images;
+      else if (typeof row.images === 'string') {
+        try { imgs = JSON.parse(row.images); } catch (e) { imgs = []; }
+      }
+      return {
+        id: Number(row.id),
+        pet: row.pet || '강아지',
+        petName: row.pet_name || '',
+        category: row.category || '자유게시판',
+        region: row.region || '전체',
+        shareStatus: row.share_status || undefined,
+        title: row.title || '',
+        content: row.content || '',
+        author: row.author || '집사',
+        authorEmail: row.author_email || '',
+        avatar: row.avatar || '',
+        time: row.time_label || '방금 전',
+        likes: Number(row.likes || 0),
+        images: imgs,
+        comments: commentsList
+      };
+    }
+
+    function toDbPostRow(post) {
+      return {
+        id: post.id,
+        pet: post.pet,
+        pet_name: post.petName || '',
+        category: post.category,
+        region: post.region,
+        share_status: post.category === '중고·나눔' ? (post.shareStatus || '나눔중') : null,
+        title: post.title,
+        content: post.content,
+        author: post.author,
+        author_email: post.authorEmail || (currentUser ? currentUser.email : ''),
+        avatar: post.avatar || '',
+        time_label: post.time || '방금 전',
+        likes: Number(post.likes || 0),
+        images: Array.isArray(post.images) ? post.images : []
+      };
+    }
+
+    function mapDbProfileRow(row) {
+      let petsArr = [];
+      if (Array.isArray(row.pets)) petsArr = row.pets;
+      else if (typeof row.pets === 'string') {
+        try { petsArr = JSON.parse(row.pets); } catch (e) { petsArr = []; }
+      }
+      const adminFlag = isAdminEmail(row.email) || Boolean(row.is_admin);
+      return {
+        email: row.email,
+        password: '',
+        nickname: row.nickname || (adminFlag ? '운영자' : row.email.split('@')[0]),
+        avatar: row.avatar || '',
+        favoriteRegion: row.favorite_region || '전체',
+        pets: petsArr,
+        isAdmin: adminFlag
+      };
+    }
+
+    async function loadPostsFromDB() {
+      try {
+        const { data: postRows, error: postErr } = await supabaseClient
+          .from('posts')
+          .select('*')
+          .order('id', { ascending: false });
+        if (postErr) throw postErr;
+
+        const { data: commentRows, error: commErr } = await supabaseClient
+          .from('comments')
+          .select('*')
+          .order('id', { ascending: true });
+        if (commErr) throw commErr;
+
+        const commentsByPost = {};
+        (commentRows || []).forEach(c => {
+          const pid = Number(c.post_id);
+          if (!commentsByPost[pid]) commentsByPost[pid] = [];
+          commentsByPost[pid].push({
+            id: Number(c.id),
+            author: c.author,
+            authorEmail: c.author_email || '',
+            avatar: c.avatar || '',
+            text: c.text,
+            time: c.time_label || '방금 전'
+          });
+        });
+
+        posts = (postRows || []).map(r => mapDbPostRow(r, commentsByPost[Number(r.id)] || []));
+        renderPosts();
+        if (currentPostId && posts.some(p => p.id === currentPostId)) {
+          openDetailModal(currentPostId);
+        }
+      } catch (err) {
+        console.warn('게시글 DB 불러오기 안내:', err?.message || err);
+      }
+    }
+
+    async function saveProfileToDB(userObj) {
+      if (!userObj || !userObj.email) return;
+      const adminFlag = isAdminEmail(userObj.email) || Boolean(userObj.isAdmin);
+      const payload = {
+        email: userObj.email,
+        nickname: userObj.nickname,
+        avatar: userObj.avatar || '',
+        favorite_region: userObj.favoriteRegion || '전체',
+        pets: Array.isArray(userObj.pets) ? userObj.pets : [],
+        is_admin: adminFlag,
+        updated_at: new Date().toISOString()
+      };
+      try {
+        const { error } = await supabaseClient
+          .from('profiles')
+          .upsert(payload, { onConflict: 'email' });
+        if (error) console.warn('프로필 DB 저장 안내:', error.message);
+      } catch (err) {
+        console.warn('프로필 DB 저장 오류:', err?.message || err);
+      }
+    }
+
+    async function loadThreadsFromDB() {
+      if (!currentUser || !currentUser.email) {
+        messageThreads = [];
+        return;
+      }
+      try {
+        const query = currentUser.isAdmin
+          ? supabaseClient.from('message_threads').select('*').order('updated_at', { ascending: false })
+          : supabaseClient.from('message_threads').select('*').eq('owner_email', currentUser.email).order('updated_at', { ascending: false });
+
+        const { data, error } = await query;
+        if (error) throw error;
+
+        messageThreads = (data || []).map(row => {
+          let msgs = [];
+          if (Array.isArray(row.messages)) msgs = row.messages;
+          else if (typeof row.messages === 'string') {
+            try { msgs = JSON.parse(row.messages); } catch (e) { msgs = []; }
+          }
+          return {
+            id: row.id,
+            ownerEmail: row.owner_email,
+            partner: row.partner,
+            partnerAvatar: row.partner_avatar || '',
+            postId: row.post_id ? Number(row.post_id) : null,
+            postCategory: row.post_category || '',
+            postTitle: row.post_title || '',
+            unreadCount: Number(row.unread_count || 0),
+            messages: msgs,
+            updatedAt: row.updated_at || new Date().toISOString()
+          };
+        });
+        renderAuthArea();
+      } catch (err) {
+        console.warn('쪽지 DB 불러오기 안내:', err?.message || err);
+      }
+    }
+
+    async function saveThreadToDB(thread) {
+      if (!thread || !currentUser) return;
+      const ownerEmail = thread.ownerEmail || currentUser.email;
+      const nowIso = new Date().toISOString();
+      thread.ownerEmail = ownerEmail;
+      thread.updatedAt = nowIso;
+      try {
+        const { error } = await supabaseClient
+          .from('message_threads')
+          .upsert({
+            id: thread.id,
+            owner_email: ownerEmail,
+            partner: thread.partner,
+            partner_avatar: thread.partnerAvatar || '',
+            post_id: thread.postId || null,
+            post_category: thread.postCategory || '',
+            post_title: thread.postTitle || '',
+            unread_count: Number(thread.unreadCount || 0),
+            messages: Array.isArray(thread.messages) ? thread.messages : [],
+            updated_at: nowIso
+          }, { onConflict: 'id' });
+        if (error) console.warn('쪽지 DB 저장 안내:', error.message);
+      } catch (err) {
+        console.warn('쪽지 DB 저장 오류:', err?.message || err);
+      }
+    }
 
     async function signInWithGoogle() {
       try {
@@ -651,10 +836,11 @@
       }
     }
 
-    function applySupabaseSession(session) {
+    async function applySupabaseSession(session) {
       if (!session || !session.user) return false;
       const sbUser = session.user;
       const email = sbUser.email || '';
+      if (!email) return false;
       const meta = sbUser.user_metadata || {};
       const adminFlag = isAdminEmail(email);
       const defaultNick = adminFlag
@@ -662,34 +848,37 @@
         : (meta.full_name || meta.name || email.split('@')[0] || '집사').slice(0, 12);
       const googleAvatar = meta.avatar_url || meta.picture || '';
 
-      let acc = registeredAccounts.find(a => email && a.email.toLowerCase() === email.toLowerCase());
-      const isFirstGoogleLogin = !acc;
+      let dbProfile = null;
+      try {
+        const { data } = await supabaseClient.from('profiles').select('*').eq('email', email).maybeSingle();
+        if (data) dbProfile = mapDbProfileRow(data);
+      } catch (e) {}
 
-      if (!acc) {
-        acc = {
-          email,
-          password: '',
-          nickname: defaultNick,
-          avatar: googleAvatar,
-          favoriteRegion: '전체',
-          pets: [],
-          isAdmin: adminFlag
-        };
-        registeredAccounts.push(acc);
-      } else {
-        if (!acc.avatar && googleAvatar) {
-          acc.avatar = googleAvatar;
-        }
-        acc.isAdmin = adminFlag || Boolean(acc.isAdmin);
-      }
+      const isFirstTime = !dbProfile;
+      const baseAcc = dbProfile || {
+        email,
+        password: '',
+        nickname: defaultNick,
+        avatar: googleAvatar,
+        favoriteRegion: '전체',
+        pets: [],
+        isAdmin: adminFlag
+      };
+      if (!baseAcc.avatar && googleAvatar) baseAcc.avatar = googleAvatar;
+      baseAcc.isAdmin = adminFlag || Boolean(baseAcc.isAdmin);
+      upsertLocalAccount(baseAcc);
 
       currentUser = {
-        ...acc,
-        isAdmin: adminFlag || Boolean(acc.isAdmin),
-        pets: Array.isArray(acc.pets) ? [...acc.pets] : [],
-        needsProfileSetup: isFirstGoogleLogin && !adminFlag && !acc.pets.length && acc.favoriteRegion === '전체'
+        ...baseAcc,
+        pets: Array.isArray(baseAcc.pets) ? [...baseAcc.pets] : [],
+        needsProfileSetup: isFirstTime && !adminFlag && !baseAcc.pets.length && baseAcc.favoriteRegion === '전체'
       };
 
+      if (isFirstTime) {
+        await saveProfileToDB(currentUser);
+      }
+
+      await loadThreadsFromDB();
       closeAuthModal();
       renderAuthArea();
       renderOnboardingBanner();
@@ -702,17 +891,18 @@
       try {
         const { data } = await supabaseClient.auth.getSession();
         if (data?.session) {
-          applySupabaseSession(data.session);
+          await applySupabaseSession(data.session);
         }
       } catch (e) {
         console.warn('Supabase getSession 확인 중 안내:', e);
       }
 
-      supabaseClient.auth.onAuthStateChange((event, session) => {
+      supabaseClient.auth.onAuthStateChange(async (event, session) => {
         if (event === 'SIGNED_IN' && session) {
-          applySupabaseSession(session);
+          await applySupabaseSession(session);
         } else if (event === 'SIGNED_OUT' && currentUser && !registeredAccounts.some(a => a.email === currentUser.email && a.password)) {
           currentUser = null;
+          messageThreads = [];
           renderAuthArea();
           renderOnboardingBanner();
         }
@@ -728,14 +918,17 @@
 
     function syncCurrentUserToAccounts() {
       if (!currentUser) return;
-      const acc = registeredAccounts.find(a => a.email.toLowerCase() === currentUser.email.toLowerCase());
-      if (acc) {
-        acc.nickname = currentUser.nickname;
-        acc.avatar = currentUser.avatar || '';
-        acc.favoriteRegion = currentUser.favoriteRegion || '전체';
-        acc.pets = Array.isArray(currentUser.pets) ? [...currentUser.pets] : [];
-        acc.isAdmin = isAdminEmail(currentUser.email) || Boolean(currentUser.isAdmin);
-      }
+      const updated = {
+        email: currentUser.email,
+        password: currentUser.password || '',
+        nickname: currentUser.nickname,
+        avatar: currentUser.avatar || '',
+        favoriteRegion: currentUser.favoriteRegion || '전체',
+        pets: Array.isArray(currentUser.pets) ? [...currentUser.pets] : [],
+        isAdmin: isAdminEmail(currentUser.email) || Boolean(currentUser.isAdmin)
+      };
+      upsertLocalAccount(updated);
+      saveProfileToDB(updated);
     }
 
     function getUnreadMessageCount() {
@@ -1031,15 +1224,20 @@
       });
     }
 
-    function ensureAdminThread() {
+    async function ensureAdminThread() {
       if (!currentUser) return null;
       let thread = messageThreads.find(t => t.partner === '운영자');
       if (!thread) {
-        const adminAcc = registeredAccounts.find(a => a.isAdmin);
+        let adminAvatar = '';
+        try {
+          const { data } = await supabaseClient.from('profiles').select('avatar').eq('email', 'meongnyang.town@gmail.com').maybeSingle();
+          if (data?.avatar) adminAvatar = data.avatar;
+        } catch (e) {}
         thread = {
-          id: 'thread-admin-' + Date.now(),
+          id: 'thread-admin-' + currentUser.email + '-' + Date.now(),
+          ownerEmail: currentUser.email,
           partner: '운영자',
-          partnerAvatar: adminAcc?.avatar || '',
+          partnerAvatar: adminAvatar,
           postId: null,
           postCategory: '운영자 고객센터',
           postTitle: '건의·오류 제보·1:1 문의 대화방',
@@ -1048,18 +1246,19 @@
             {
               id: 'm-admin-welcome-' + Date.now(),
               sender: '운영자',
-              senderAvatar: adminAcc?.avatar || '',
+              senderAvatar: adminAvatar,
               text: '안녕하세요! 멍냥동네 운영자입니다. 불편한 점이나 건의하실 내용이 있다면 편하게 남겨주세요 🐾',
               time: new Date().toTimeString().slice(0, 5)
             }
           ]
         };
         messageThreads.unshift(thread);
+        await saveThreadToDB(thread);
       }
       return thread;
     }
 
-    function submitSupportInquiry(event) {
+    async function submitSupportInquiry(event) {
       event.preventDefault();
       if (!currentUser) {
         alert('로그인이 필요합니다.');
@@ -1072,7 +1271,7 @@
         return;
       }
 
-      const thread = ensureAdminThread();
+      const thread = await ensureAdminThread();
       const nowTime = new Date().toTimeString().slice(0, 5);
       const formattedText = `[${selectedSupportType}] ${rawText}`;
 
@@ -1092,18 +1291,19 @@
         messageThreads.splice(idx, 1);
         messageThreads.unshift(thread);
       }
+      await saveThreadToDB(thread);
 
       closeSupportModal();
       closeMyPageModal();
       openMessageModal(thread.id);
     }
 
-    function openAdminThreadDirectly() {
+    async function openAdminThreadDirectly() {
       if (!currentUser) {
         alert('로그인이 필요합니다.');
         return;
       }
-      const thread = ensureAdminThread();
+      const thread = await ensureAdminThread();
       closeSupportModal();
       closeMyPageModal();
       openMessageModal(thread.id);
@@ -1122,7 +1322,10 @@
       }
       if (activeThreadId) {
         const active = messageThreads.find(t => t.id === activeThreadId);
-        if (active) active.unreadCount = 0;
+        if (active && active.unreadCount > 0) {
+          active.unreadCount = 0;
+          saveThreadToDB(active);
+        }
       }
       renderAuthArea();
       renderMessageModal();
@@ -1137,7 +1340,10 @@
     function selectMessageThread(threadId) {
       activeThreadId = threadId;
       const thread = messageThreads.find(t => t.id === threadId);
-      if (thread) thread.unreadCount = 0;
+      if (thread && thread.unreadCount > 0) {
+        thread.unreadCount = 0;
+        saveThreadToDB(thread);
+      }
       renderAuthArea();
       renderMessageModal();
     }
@@ -1222,7 +1428,7 @@
       msgEl.scrollTop = msgEl.scrollHeight;
     }
 
-    function sendDirectMessage() {
+    async function sendDirectMessage() {
       if (!currentUser) return;
       const activeThread = messageThreads.find(t => t.id === activeThreadId);
       if (!activeThread) return;
@@ -1246,9 +1452,10 @@
         messageThreads.unshift(activeThread);
       }
       renderMessageModal();
+      await saveThreadToDB(activeThread);
     }
 
-    function openMessageFromDetail() {
+    async function openMessageFromDetail() {
       if (!currentUser) {
         alert('쪽지 보내기는 로그인 후 이용할 수 있어요.');
         openAuthModal('login');
@@ -1268,7 +1475,8 @@
 
       if (!thread) {
         thread = {
-          id: 'thread-' + Date.now(),
+          id: 'thread-' + currentUser.email + '-' + Date.now(),
+          ownerEmail: currentUser.email,
           partner: post.author,
           partnerAvatar: post.avatar || '',
           postId: post.id,
@@ -1278,6 +1486,7 @@
           messages: []
         };
         messageThreads.unshift(thread);
+        await saveThreadToDB(thread);
       }
 
       closeDetailModal();
@@ -1293,7 +1502,41 @@
         : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-amber-700 border border-amber-200';
     }
 
-    function openMyPageModal() {
+    async function renderAdminStatsInMyPage() {
+      const statsEl = document.getElementById('admin-stats-box');
+      if (!statsEl) return;
+      if (!currentUser || !currentUser.isAdmin) {
+        statsEl.classList.add('hidden');
+        statsEl.innerHTML = '';
+        return;
+      }
+      statsEl.classList.remove('hidden');
+      let totalUsers = registeredAccounts.length;
+      try {
+        const { count } = await supabaseClient.from('profiles').select('*', { count: 'exact', head: true });
+        if (typeof count === 'number') totalUsers = count;
+      } catch (e) {}
+      const totalPosts = posts.length;
+      const totalComments = posts.reduce((sum, p) => sum + (p.comments ? p.comments.length : 0), 0);
+      statsEl.innerHTML = `
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-white rounded-xl p-2.5 border border-amber-200/80">
+            <p class="text-[10px] font-bold text-stone-400">총 회원 수</p>
+            <p class="text-sm font-extrabold text-amber-700 mt-0.5">${totalUsers}명</p>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-amber-200/80">
+            <p class="text-[10px] font-bold text-stone-400">총 게시글</p>
+            <p class="text-sm font-extrabold text-stone-800 mt-0.5">${totalPosts}개</p>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-amber-200/80">
+            <p class="text-[10px] font-bold text-stone-400">총 댓글</p>
+            <p class="text-sm font-extrabold text-stone-800 mt-0.5">${totalComments}개</p>
+          </div>
+        </div>
+      `;
+    }
+
+    async function openMyPageModal() {
       if (!currentUser) {
         openAuthModal('login');
         return;
@@ -1304,6 +1547,7 @@
       draftAvatarBase64 = currentUser.avatar || '';
       renderAvatarBox(document.getElementById('mypage-avatar-preview'), draftAvatarBase64);
       updateMyPageBadge();
+      await renderAdminStatsInMyPage();
       const fb = document.getElementById('profile-feedback');
       fb.classList.add('hidden');
       fb.textContent = '';
@@ -1339,7 +1583,7 @@
       if (fileInput) fileInput.value = '';
     }
 
-    function handleProfileSave(event) {
+    async function handleProfileSave(event) {
       event.preventDefault();
       if (!currentUser) return;
       const input = document.getElementById('mypage-nickname-input');
@@ -1359,27 +1603,37 @@
       currentUser.needsProfileSetup = false;
       syncCurrentUserToAccounts();
 
+      const updatedPosts = [];
       posts.forEach(p => {
-        if (p.author === prevNick) {
+        if (p.author === prevNick || (p.authorEmail && p.authorEmail === currentUser.email)) {
           p.author = nextNick;
           p.avatar = nextAvatar;
+          updatedPosts.push(p);
         }
         (p.comments || []).forEach(c => {
-          if (c.author === prevNick) {
+          if (c.author === prevNick || (c.authorEmail && c.authorEmail === currentUser.email)) {
             c.author = nextNick;
             c.avatar = nextAvatar;
+            supabaseClient.from('comments').update({ author: nextNick, avatar: nextAvatar }).eq('id', c.id).then(() => {});
           }
         });
       });
 
-      messageThreads.forEach(t => {
+      for (const up of updatedPosts) {
+        await supabaseClient.from('posts').update({ author: nextNick, avatar: nextAvatar }).eq('id', up.id);
+      }
+
+      for (const t of messageThreads) {
+        let changed = false;
         (t.messages || []).forEach(m => {
           if (m.sender === prevNick) {
             m.sender = nextNick;
             m.senderAvatar = nextAvatar;
+            changed = true;
           }
         });
-      });
+        if (changed) await saveThreadToDB(t);
+      }
 
       const fb = document.getElementById('profile-feedback');
       fb.textContent = `프로필이 저장되었어요! (${nextNick}${nextRegion !== '전체' ? ' · 📍 ' + nextRegion : ''})`;
@@ -1477,11 +1731,11 @@
     function renderMyActivity() {
       if (!currentUser) return;
       const myNick = currentUser.nickname;
-      const myPosts = posts.filter(p => p.author === myNick);
+      const myPosts = posts.filter(p => p.author === myNick || (p.authorEmail && p.authorEmail === currentUser.email));
       const myComments = [];
       posts.forEach(p => {
         (p.comments || []).forEach(c => {
-          if (c.author === myNick) {
+          if (c.author === myNick || (c.authorEmail && c.authorEmail === currentUser.email)) {
             myComments.push({ postId: p.id, postTitle: p.title, text: c.text, time: c.time });
           }
         });
@@ -1569,7 +1823,7 @@
       document.getElementById('panel-reset-pw').classList.toggle('hidden', isFindId);
     }
 
-    function handleFindEmail() {
+    async function handleFindEmail() {
       const nick = document.getElementById('find-id-nickname').value.trim();
       const petName = document.getElementById('find-id-petname').value.trim();
       const box = document.getElementById('find-id-result');
@@ -1581,9 +1835,20 @@
         return;
       }
 
-      const matches = registeredAccounts.filter(acc => {
-        const nickMatch = acc.nickname === nick;
-        if (!nickMatch) return false;
+      let pool = [...registeredAccounts];
+      try {
+        const { data } = await supabaseClient.from('profiles').select('*').eq('nickname', nick);
+        if (data && data.length) {
+          data.forEach(r => {
+            const mapped = mapDbProfileRow(r);
+            upsertLocalAccount(mapped);
+            if (!pool.some(x => x.email.toLowerCase() === mapped.email.toLowerCase())) pool.push(mapped);
+          });
+        }
+      } catch (e) {}
+
+      const matches = pool.filter(acc => {
+        if (acc.nickname !== nick) return false;
         if (!petName) return true;
         return (acc.pets || []).some(p => p.name === petName);
       });
@@ -1603,7 +1868,7 @@
       `;
     }
 
-    function sendPasswordResetCode() {
+    async function sendPasswordResetCode() {
       const emailInput = document.getElementById('reset-pw-email');
       const email = emailInput.value.trim();
       const resBox = document.getElementById('reset-pw-result');
@@ -1618,7 +1883,17 @@
         return;
       }
 
-      const acc = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
+      let acc = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
+      if (!acc) {
+        try {
+          const { data } = await supabaseClient.from('profiles').select('*').eq('email', email).maybeSingle();
+          if (data) {
+            acc = mapDbProfileRow(data);
+            upsertLocalAccount(acc);
+          }
+        } catch (e) {}
+      }
+
       if (!acc) {
         resBox.classList.remove('hidden');
         resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
@@ -1660,6 +1935,7 @@
       const acc = registeredAccounts.find(a => a.email.toLowerCase() === pendingResetEmail.toLowerCase());
       if (acc) {
         acc.password = newPw;
+        upsertLocalAccount(acc);
       }
       pendingResetEmail = '';
       pendingResetCode = '';
@@ -1668,19 +1944,27 @@
       resBox.innerHTML = `비밀번호가 안전하게 변경되었어요! <button type="button" onclick="closeRecoveryView(); document.getElementById('auth-email').value='${acc ? acc.email : ''}';" class="underline font-bold ml-1">로그인하러 가기 →</button>`;
     }
 
-    function handleAuthSubmit(e) {
+    async function handleAuthSubmit(e) {
       e.preventDefault();
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
       const nickInput = document.getElementById('auth-nickname').value.trim();
       const adminFlag = isAdminEmail(email);
 
+      let dbAcc = null;
+      try {
+        const { data } = await supabaseClient.from('profiles').select('*').eq('email', email).maybeSingle();
+        if (data) dbAcc = mapDbProfileRow(data);
+      } catch (err) {}
+
+      const localAcc = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
+      const existing = dbAcc || localAcc;
+
       if (authMode === 'signup') {
         if (!nickInput || nickInput.length < 2) {
           alert('집사 닉네임을 2자 이상 입력해 주세요.');
           return;
         }
-        const existing = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
         if (existing) {
           alert('이미 가입된 이메일이에요. 로그인 탭에서 로그인해 주세요.');
           return;
@@ -1694,21 +1978,24 @@
           pets: [],
           isAdmin: adminFlag
         };
-        registeredAccounts.push(newAcc);
+        upsertLocalAccount(newAcc);
         currentUser = { ...newAcc, pets: [], needsProfileSetup: !adminFlag };
+        await saveProfileToDB(currentUser);
         alert(`${currentUser.nickname}님, 멍냥동네 가입을 환영해요! 🐾`);
       } else {
-        const matched = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
-        if (matched && matched.password && matched.password !== password) {
+        if (localAcc && localAcc.password && localAcc.password !== password) {
           alert('비밀번호가 일치하지 않아요. 비밀번호 재설정을 이용해 보세요.');
           return;
         }
-        const defaultNick = (nickInput || matched?.nickname || (adminFlag ? '운영자' : email.split('@')[0]) || '집사').slice(0, 12);
-        currentUser = matched
-          ? { ...matched, isAdmin: adminFlag || Boolean(matched.isAdmin), pets: Array.isArray(matched.pets) ? [...matched.pets] : [], needsProfileSetup: false }
+        const defaultNick = (nickInput || existing?.nickname || (adminFlag ? '운영자' : email.split('@')[0]) || '집사').slice(0, 12);
+        currentUser = existing
+          ? { ...existing, password: localAcc?.password || password, isAdmin: adminFlag || Boolean(existing.isAdmin), pets: Array.isArray(existing.pets) ? [...existing.pets] : [], needsProfileSetup: false }
           : { email, password, nickname: defaultNick, avatar: '', favoriteRegion: '전체', pets: [], isAdmin: adminFlag, needsProfileSetup: false };
+        upsertLocalAccount({ ...currentUser });
+        await saveProfileToDB(currentUser);
       }
 
+      await loadThreadsFromDB();
       closeAuthModal();
       renderAuthArea();
       renderOnboardingBanner();
@@ -1719,10 +2006,9 @@
     async function logout() {
       try {
         await supabaseClient.auth.signOut();
-      } catch (e) {
-        // 로컬 세션 로그아웃 정상 진행
-      }
+      } catch (e) {}
       currentUser = null;
+      messageThreads = [];
       closeMyPageModal();
       closeMessageModal();
       closeSupportModal();
@@ -1972,18 +2258,19 @@
       document.getElementById('detail-modal').classList.remove('hidden');
     }
 
-    function toggleCurrentShareStatus() {
+    async function toggleCurrentShareStatus() {
       const post = posts.find(p => p.id === currentPostId);
       if (!post || post.category !== '중고·나눔') return;
       if (!currentUser || currentUser.nickname !== post.author) return;
       post.shareStatus = (post.shareStatus === '나눔완료') ? '나눔중' : '나눔완료';
       openDetailModal(post.id);
       renderPosts();
+      await supabaseClient.from('posts').update({ share_status: post.shareStatus }).eq('id', post.id);
     }
 
     function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); currentPostId = null; }
 
-    function toggleLike() {
+    async function toggleLike() {
       if (!currentUser) {
         alert('공감하기는 로그인 후 이용할 수 있어요.');
         openAuthModal('login');
@@ -2001,6 +2288,7 @@
       document.getElementById('detail-likes').textContent = post.likes;
       openDetailModal(post.id);
       renderPosts();
+      await supabaseClient.from('posts').update({ likes: post.likes }).eq('id', post.id);
     }
 
     function renderComments(post) {
@@ -2017,27 +2305,46 @@
       `).join('') : `<p class="text-xs text-stone-400">첫 번째 댓글을 남겨보세요!</p>`;
     }
 
-    function addComment() {
+    async function addComment() {
       if (!currentUser) { alert('로그인 후 댓글을 작성할 수 있어요.'); openAuthModal('login'); return; }
       const input = document.getElementById('comment-input');
       const text = input.value.trim();
       if (!text) return;
       const post = posts.find(p => p.id === currentPostId);
       if (!post) return;
-      post.comments.push({ id: Date.now(), author: currentUser.nickname, avatar: currentUser.avatar || '', text, time: '방금 전' });
+      const newComment = {
+        id: Date.now() + Math.floor(Math.random() * 100),
+        author: currentUser.nickname,
+        authorEmail: currentUser.email,
+        avatar: currentUser.avatar || '',
+        text,
+        time: '방금 전'
+      };
+      post.comments.push(newComment);
       input.value = '';
       renderComments(post);
       renderPosts();
+      await supabaseClient.from('comments').insert({
+        id: newComment.id,
+        post_id: post.id,
+        author: newComment.author,
+        author_email: newComment.authorEmail,
+        avatar: newComment.avatar,
+        text: newComment.text,
+        time_label: newComment.time
+      });
     }
 
-    function deleteCurrentPost() {
+    async function deleteCurrentPost() {
       if (!currentUser) return;
       const post = posts.find(p => p.id === currentPostId);
       if (!post || !(currentUser.isAdmin || currentUser.nickname === post.author)) { alert('본인이 작성한 글만 삭제할 수 있어요.'); return; }
-      const idx = posts.findIndex(p => p.id === currentPostId);
+      const targetId = currentPostId;
+      const idx = posts.findIndex(p => p.id === targetId);
       if (idx !== -1) posts.splice(idx, 1);
       closeDetailModal();
       renderPosts();
+      await supabaseClient.from('posts').delete().eq('id', targetId);
     }
 
     function onWriteCategoryChange() {
@@ -2311,7 +2618,7 @@
       addPost();
     }
 
-    function addPost() {
+    async function addPost() {
       if (!currentUser) { alert('로그인이 필요합니다.'); return; }
       const pet = document.getElementById('post-pet').value;
       const category = document.getElementById('post-category').value;
@@ -2320,7 +2627,8 @@
       const title = document.getElementById('post-title').value.trim();
       const content = document.getElementById('post-content').value.trim();
       if (!title || !content) { alert('제목과 내용을 모두 입력해 주세요!'); return; }
-      posts.unshift({
+
+      const newPost = {
         id: Date.now(),
         pet,
         petName: selectedWritePetName || '',
@@ -2330,12 +2638,15 @@
         title,
         content,
         author: currentUser.nickname,
+        authorEmail: currentUser.email,
         avatar: currentUser.avatar || '',
         time: '방금 전',
         likes: 0,
         images: [...uploadedImages],
         comments: []
-      });
+      };
+
+      posts.unshift(newPost);
       clearWriteDraft();
       currentPage = 1;
       document.getElementById('write-modal').classList.add('hidden');
@@ -2344,12 +2655,18 @@
       selectedWritePetName = '';
       renderWriteImages();
       renderPosts();
+
+      const { error } = await supabaseClient.from('posts').insert(toDbPostRow(newPost));
+      if (error) {
+        console.warn('게시글 DB 저장 안내:', error.message);
+      }
     }
 
     renderAuthArea();
     renderOnboardingBanner();
     renderNoticeBanner();
     renderPosts();
+    loadPostsFromDB();
     initSupabaseAuthListener();
   </script>
 </body>
