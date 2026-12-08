@@ -164,6 +164,19 @@
           <button id="auth-submit-btn" type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold py-3 rounded-xl">로그인하기</button>
         </form>
 
+        <!-- Google 소셜 로그인 -->
+        <div class="mt-3 pt-3 border-t border-stone-100">
+          <button type="button" onclick="signInWithGoogle()" class="w-full flex items-center justify-center gap-2 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 font-bold py-2.5 rounded-xl text-xs transition shadow-2xs">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.11C3.23 21.3 7.31 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.61H1.26C.46 8.2 0 10.04 0 12s.46 3.8 1.26 5.39l4.02-3.11z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.23 2.7 1.26 6.61l4.02 3.11c.95-2.85 3.6-4.97 6.72-4.97z"/>
+            </svg>
+            <span>Google 계정으로 계속하기</span>
+          </button>
+        </div>
+
         <!-- 아이디(가입 이메일) 찾기 · 비밀번호 재설정 링크 -->
         <div class="mt-3 flex items-center justify-center gap-3 text-xs text-stone-500">
           <button type="button" onclick="openRecoveryView('find-id')" class="hover:text-amber-700 font-semibold">아이디(이메일) 찾기</button>
@@ -669,6 +682,82 @@
       }
     ];
 
+    async function signInWithGoogle() {
+      try {
+        const redirectTo = window.location.origin + window.location.pathname;
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo }
+        });
+        if (error) {
+          alert('구글 로그인 시작 중 오류가 발생했어요: ' + error.message);
+        }
+      } catch (err) {
+        alert('구글 로그인 연결을 확인해 주세요: ' + (err?.message || err));
+      }
+    }
+
+    function applySupabaseSession(session) {
+      if (!session || !session.user) return false;
+      const sbUser = session.user;
+      const email = sbUser.email || '';
+      const meta = sbUser.user_metadata || {};
+      const defaultNick = (meta.full_name || meta.name || email.split('@')[0] || '집사').slice(0, 12);
+      const googleAvatar = meta.avatar_url || meta.picture || '';
+
+      let acc = registeredAccounts.find(a => email && a.email.toLowerCase() === email.toLowerCase());
+      const isFirstGoogleLogin = !acc;
+
+      if (!acc) {
+        acc = {
+          email,
+          password: '',
+          nickname: defaultNick,
+          avatar: googleAvatar,
+          favoriteRegion: '전체',
+          pets: [],
+          isAdmin: false
+        };
+        registeredAccounts.push(acc);
+      } else if (!acc.avatar && googleAvatar) {
+        acc.avatar = googleAvatar;
+      }
+
+      currentUser = {
+        ...acc,
+        pets: Array.isArray(acc.pets) ? [...acc.pets] : [],
+        needsProfileSetup: isFirstGoogleLogin && !acc.pets.length && acc.favoriteRegion === '전체'
+      };
+
+      closeAuthModal();
+      renderAuthArea();
+      renderOnboardingBanner();
+      renderPosts();
+      if (currentPostId) openDetailModal(currentPostId);
+      return true;
+    }
+
+    async function initSupabaseAuthListener() {
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data?.session) {
+          applySupabaseSession(data.session);
+        }
+      } catch (e) {
+        console.warn('Supabase getSession 확인 중 안내:', e);
+      }
+
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' && session) {
+          applySupabaseSession(session);
+        } else if (event === 'SIGNED_OUT' && currentUser && !registeredAccounts.some(a => a.email === currentUser.email && a.password)) {
+          currentUser = null;
+          renderAuthArea();
+          renderOnboardingBanner();
+        }
+      });
+    }
+
     function maskEmail(email) {
       const [local, domain] = String(email || '').split('@');
       if (!domain) return email;
@@ -885,7 +974,7 @@
               </div>
             </div>
           </div>
-          ${latestCheer ? `<p class="mt-2 pt-1.5 border-t border-stone-200/60 text-[11px] text-stone-600 truncate">💬 <span class="font-bold text-stone-700">${latestCheer.author}:</span> ${latestCheer.text}</p>` : ''}
+          ${latestCheer ? `<p class="mt-2 pt-1.5 border-t border-stone-200/60 text-[11px] text-stone-600 truncate">💬 <span class="font-bold text-stone-700">${latestCheer.author}:</span>${latestCheer.text}</p>` : ''}
         </div>
       `;
       }).join('') : `<p class="col-span-3 text-xs text-stone-400 text-center py-2">아직 등록된 글이 없습니다. 첫 1위 주인공이 되어보세요!</p>`;
@@ -967,33 +1056,33 @@
     function selectSupportType(type) {
       selectedSupportType = type;
       document.querySelectorAll('.support-type-btn').forEach(btn => {
-        const isSelected = btn.getAttribute('data-type') === type;
+const isSelected = btn.dataset.type === type;
         btn.className = isSelected
-          ? 'support-type-btn py-2 px-1 rounded-xl text-[10px] sm:text-xs font-bold border border-amber-400 bg-amber-50 text-amber-800 whitespace-nowrap transition'
-          : 'support-type-btn py-2 px-1 rounded-xl text-[10px] sm:text-xs font-bold border border-stone-200 bg-white text-stone-600 hover:border-amber-300 whitespace-nowrap transition';
+          ? 'support-type-btn py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-amber-400 bg-amber-50 text-amber-800 whitespace-nowrap transition'
+          : 'support-type-btn py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-stone-200 bg-white text-stone-600 hover:border-amber-300 whitespace-nowrap transition';
       });
     }
 
-    function getOrCreateAdminSupportThread() {
-      const partnerName = currentUser && currentUser.nickname === '운영자' ? '집사님(테스트)' : '운영자';
-      let thread = messageThreads.find(t => t.isSupportThread || t.partner === partnerName);
+    function ensureAdminThread() {
+      if (!currentUser) return null;
+      let thread = messageThreads.find(t => t.partner === '운영자');
       if (!thread) {
+        const adminAcc = registeredAccounts.find(a => a.isAdmin);
         thread = {
-          id: 'thread-support-' + Date.now(),
-          partner: partnerName,
-          partnerAvatar: '',
-          isSupportThread: true,
+          id: 'thread-admin-' + Date.now(),
+          partner: '운영자',
+          partnerAvatar: adminAcc?.avatar || '',
           postId: null,
-          postCategory: '고객센터',
-          postTitle: '📮 운영자 고객센터 · 1:1 문의/건의',
+          postCategory: '운영자 고객센터',
+          postTitle: '건의·오류 제보·1:1 문의 대화방',
           unreadCount: 0,
           messages: [
             {
-              id: 'm-welcome-' + Date.now(),
-              sender: partnerName,
-              senderAvatar: '',
-              text: '안녕하세요! 멍냥동네 운영자입니다 🐾\n불편한 점, 기능 아이디어, 계정/신고 문의 등을 남겨주시면 확인 후 답변드릴게요!',
-              time: '안내'
+              id: 'm-admin-welcome-' + Date.now(),
+              sender: '운영자',
+              senderAvatar: adminAcc?.avatar || '',
+              text: '안녕하세요! 멍냥동네 운영자입니다. 불편한 점이나 건의하실 내용이 있다면 편하게 남겨주세요 🐾',
+              time: new Date().toTimeString().slice(0, 5)
             }
           ]
         };
@@ -1002,54 +1091,70 @@
       return thread;
     }
 
-    function openAdminThreadDirectly() {
+    function submitSupportInquiry(event) {
+      event.preventDefault();
       if (!currentUser) {
-        alert('로그인 후 이용할 수 있어요.');
-        openAuthModal('login');
+        alert('로그인이 필요합니다.');
         return;
       }
-      const thread = getOrCreateAdminSupportThread();
-      closeSupportModal();
-      closeMyPageModal();
-      openMessageModal(thread.id);
-    }
+      const textarea = document.getElementById('support-message');
+      const rawText = (textarea.value || '').trim();
+      if (!rawText) {
+        alert('문의나 의견 내용을 입력해 주세요.');
+        return;
+      }
 
-    function submitSupportInquiry(e) {
-      e.preventDefault();
-      if (!currentUser) return;
-      const msgEl = document.getElementById('support-message');
-      const rawText = msgEl.value.trim();
-      if (!rawText) return;
+      const thread = ensureAdminThread();
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      const formattedText = `[${selectedSupportType}] ${rawText}`;
 
-      const thread = getOrCreateAdminSupportThread();
       thread.messages.push({
         id: 'm-sup-' + Date.now(),
         sender: currentUser.nickname,
         senderAvatar: currentUser.avatar || '',
-        text: `[${selectedSupportType}]\n${rawText}`,
-        time: '방금 전'
+        text: formattedText,
+        time: nowTime
       });
+      thread.postCategory = '운영자 고객센터';
+      thread.postTitle = `[${selectedSupportType}] ${rawText.slice(0, 28)}${rawText.length > 28 ? '...' : ''}`;
+      thread.unreadCount = 0;
 
-      msgEl.value = '';
+      const idx = messageThreads.indexOf(thread);
+      if (idx > 0) {
+        messageThreads.splice(idx, 1);
+        messageThreads.unshift(thread);
+      }
+
       closeSupportModal();
       closeMyPageModal();
       openMessageModal(thread.id);
     }
 
-    function openMessageModal(targetThreadId = null) {
+    function openAdminThreadDirectly() {
       if (!currentUser) {
-        alert('로그인 후 쪽지함을 이용할 수 있습니다.');
+        alert('로그인이 필요합니다.');
+        return;
+      }
+      const thread = ensureAdminThread();
+      closeSupportModal();
+      closeMyPageModal();
+      openMessageModal(thread.id);
+    }
+
+    function openMessageModal(preferredThreadId = null) {
+      if (!currentUser) {
+        alert('쪽지함은 로그인 후 이용할 수 있어요.');
         openAuthModal('login');
         return;
       }
-      if (targetThreadId) {
-        activeThreadId = targetThreadId;
-      } else if (!activeThreadId && messageThreads.length) {
-        activeThreadId = messageThreads[0].id;
+      if (preferredThreadId && messageThreads.some(t => t.id === preferredThreadId)) {
+        activeThreadId = preferredThreadId;
+      } else if (!activeThreadId || !messageThreads.some(t => t.id === activeThreadId)) {
+        activeThreadId = messageThreads[0]?.id || null;
       }
-      const active = messageThreads.find(t => t.id === activeThreadId);
-      if (active && active.unreadCount > 0) {
-        active.unreadCount = 0;
+      if (activeThreadId) {
+        const active = messageThreads.find(t => t.id === activeThreadId);
+        if (active) active.unreadCount = 0;
       }
       renderAuthArea();
       renderMessageModal();
@@ -1058,203 +1163,141 @@
 
     function closeMessageModal() {
       document.getElementById('message-modal').classList.add('hidden');
+      renderAuthArea();
     }
 
     function selectMessageThread(threadId) {
       activeThreadId = threadId;
       const thread = messageThreads.find(t => t.id === threadId);
-      if (thread && thread.unreadCount > 0) {
-        thread.unreadCount = 0;
-      }
+      if (thread) thread.unreadCount = 0;
       renderAuthArea();
-      renderMessageModal();
-    }
-
-    function deleteMessageThread(threadId) {
-      const idx = messageThreads.findIndex(t => t.id === threadId);
-      if (idx === -1) return;
-      if (!confirm('이 쪽지 대화방을 삭제할까요?')) return;
-
-      messageThreads.splice(idx, 1);
-      if (activeThreadId === threadId) {
-        activeThreadId = messageThreads.length ? messageThreads[0].id : null;
-      }
-      const nextActive = messageThreads.find(t => t.id === activeThreadId);
-      if (nextActive && nextActive.unreadCount > 0) {
-        nextActive.unreadCount = 0;
-      }
-      renderAuthArea();
-      renderMessageModal();
-    }
-
-    function deleteDirectMessage(threadId, messageId) {
-      if (!currentUser) return;
-      const thread = messageThreads.find(t => t.id === threadId);
-      if (!thread) return;
-      const msg = thread.messages.find(m => m.id === messageId);
-      if (!msg || (!currentUser.isAdmin && msg.sender !== currentUser.nickname)) return;
-
-      thread.messages = thread.messages.filter(m => m.id !== messageId);
       renderMessageModal();
     }
 
     function renderMessageModal() {
-      const listEl = document.getElementById('thread-list');
-      const headerEl = document.getElementById('thread-header');
-      const msgsEl = document.getElementById('thread-messages');
-      const inputWrap = document.getElementById('thread-input-wrap');
-      const pillEl = document.getElementById('modal-unread-pill');
-
-      const totalUnread = getUnreadMessageCount();
-      if (totalUnread > 0) {
-        pillEl.textContent = `안 읽은 쪽지 ${totalUnread}`;
-        pillEl.classList.remove('hidden');
+      const unreadTotal = getUnreadMessageCount();
+      const pill = document.getElementById('modal-unread-pill');
+      if (unreadTotal > 0) {
+        pill.textContent = `안 읽은 쪽지 ${unreadTotal}`;
+        pill.classList.remove('hidden');
       } else {
-        pillEl.classList.add('hidden');
+        pill.classList.add('hidden');
       }
 
+      const listEl = document.getElementById('thread-list');
       if (!messageThreads.length) {
-        listEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-8 px-3">아직 주고받은 쪽지가 없어요.</p>`;
-        headerEl.innerHTML = `<p class="text-xs font-bold text-stone-500">대화를 선택해 주세요</p>`;
-        msgsEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-10">게시글 상세 화면에서 '쪽지 보내기'를 누르거나 위 고객센터 버튼으로 문의해 보세요.</p>`;
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-stone-400">아직 주고받은 쪽지가 없어요.<br/>게시글 상세에서 <strong>쪽지 보내기</strong>를 눌러 대화를 시작해 보세요!</div>`;
+      } else {
+        listEl.innerHTML = messageThreads.map(t => {
+          const isActive = t.id === activeThreadId;
+          const lastMsg = t.messages[t.messages.length - 1];
+          const previewText = lastMsg ? lastMsg.text : '대화를 시작해 보세요.';
+          const previewTime = lastMsg ? lastMsg.time : '';
+          const isAdminThread = t.partner === '운영자';
+          return `
+            <div onclick="selectMessageThread('${t.id}')" class="p-3.5 cursor-pointer transition ${isActive ? 'bg-amber-50/90 border-l-4 border-l-amber-500' : 'hover:bg-stone-50'}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderAuthorInline(t.partner, t.partnerAvatar, 'w-7 h-7 text-xs')}
+                  ${isAdminThread ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">고객센터</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  <span class="text-[10px] text-stone-400">${previewTime}</span>
+                  ${t.unreadCount > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center">${t.unreadCount}</span>` : ''}
+                </div>
+              </div>
+              ${t.postTitle ? `<p class="text-[11px] font-semibold text-amber-700 truncate mt-1">📌 ${t.postTitle}</p>` : ''}
+              <p class="text-xs text-stone-600 truncate mt-0.5">${previewText}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const headerEl = document.getElementById('thread-header');
+      const msgEl = document.getElementById('thread-messages');
+      const inputWrap = document.getElementById('thread-input-wrap');
+      const activeThread = messageThreads.find(t => t.id === activeThreadId);
+
+      if (!activeThread) {
+        headerEl.innerHTML = `<span class="text-xs font-bold text-stone-400">대화방을 선택해 주세요</span>`;
+        msgEl.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-stone-400">왼쪽에서 쪽지 대화방을 선택해 주세요.</div>`;
         inputWrap.classList.add('hidden');
         return;
       }
 
-      if (!activeThreadId || !messageThreads.some(t => t.id === activeThreadId)) {
-        activeThreadId = messageThreads[0].id;
-      }
-
-      listEl.innerHTML = messageThreads.map(t => {
-        const isSelected = t.id === activeThreadId;
-        const lastMsg = t.messages[t.messages.length - 1];
-        const previewText = lastMsg ? lastMsg.text.replace(/\n/g, ' ') : '대화 내역이 비어 있어요.';
-        const avatarHtml = t.isSupportThread
-          ? `<span class="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center text-base flex-shrink-0 shadow-2xs">📮</span>`
-          : (t.partnerAvatar
-            ? `<img src="${t.partnerAvatar}" alt="${t.partner}" class="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-amber-200" />`
-            : `<span class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-base flex-shrink-0 border border-amber-200">🐾</span>`);
-        return `
-          <button type="button" onclick="selectMessageThread('${t.id}')" class="w-full text-left p-3 transition flex items-start gap-2.5 ${isSelected ? 'bg-amber-50/90' : 'hover:bg-stone-50'}">
-            ${avatarHtml}
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-xs font-extrabold text-stone-900 truncate">${t.partner}</span>
-                  ${t.isSupportThread ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">고객센터</span>` : ''}
-                  ${t.unreadCount > 0 ? `<span class="min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">${t.unreadCount}</span>` : ''}
-                </div>
-                <span class="text-[10px] text-stone-400 flex-shrink-0">${lastMsg ? lastMsg.time : ''}</span>
-              </div>
-              <p class="text-[11px] font-semibold text-amber-700 truncate mt-0.5">${t.postTitle}</p>
-              <p class="text-xs text-stone-500 truncate mt-0.5">${previewText}</p>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      const active = messageThreads.find(t => t.id === activeThreadId);
-      if (!active) return;
-
       inputWrap.classList.remove('hidden');
-      const headerAvatarHtml = active.isSupportThread
-        ? `<span class="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center text-sm flex-shrink-0">📮</span>`
-        : (active.partnerAvatar
-          ? `<img src="${active.partnerAvatar}" alt="${active.partner}" class="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-amber-200" />`
-          : `<span class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-sm flex-shrink-0 border border-amber-200">🐾</span>`);
-
-      const linkedPost = active.postId ? posts.find(x => x.id === active.postId) : null;
-      const isShareThread = active.postCategory === '중고·나눔' || (linkedPost && linkedPost.category === '중고·나눔');
-
+      const linkedPost = activeThread.postId ? posts.find(p => p.id === activeThread.postId) : null;
       headerEl.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            ${headerAvatarHtml}
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold text-stone-900 truncate">${active.isSupportThread ? '운영자 고객센터 · 1:1 문의방' : `${active.partner} 집사님과의 1:1 쪽지`}</p>
-              <p class="text-[11px] text-stone-500 truncate">${active.isSupportThread ? '건의사항·오류 제보·신고 접수 창구' : `관련 글: ${active.postTitle}`}</p>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
+              ${renderAuthorInline(activeThread.partner, activeThread.partnerAvatar, 'w-6 h-6 text-xs')}
+              <span>님과의 쪽지</span>
             </div>
+            ${activeThread.postTitle ? `<p class="text-[11px] text-stone-500 truncate mt-0.5">연관 글: ${activeThread.postTitle}</p>` : ''}
           </div>
-          <div class="flex items-center gap-2 flex-shrink-0">
-            ${active.postId ? `<button type="button" onclick="closeMessageModal(); openDetailModal(${active.postId});" class="text-[11px] font-bold text-amber-700 hover:underline">원문 보기</button>` : ''}
-            <button type="button" onclick="deleteMessageThread('${active.id}')" class="text-[11px] font-bold text-rose-500 hover:bg-rose-50 px-2 py-1 rounded-lg transition">대화방 삭제</button>
-          </div>
+          ${linkedPost ? `<button type="button" onclick="closeMessageModal(); openDetailModal(${linkedPost.id});" class="text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">원글 보기</button>` : ''}
         </div>
-        ${isShareThread ? `<p class="mt-2 pt-2 border-t border-stone-100 text-[11px] text-emerald-700 font-semibold">🤝 나눔·거래 약속 장소와 시간 조율용 쪽지입니다. 안심하고 대화해 주세요.</p>` : ''}
       `;
 
-      msgsEl.innerHTML = active.messages.length ? active.messages.map(m => {
+      msgEl.innerHTML = activeThread.messages.map(m => {
         const isMine = currentUser && m.sender === currentUser.nickname;
-        const canDeleteMsg = Boolean(currentUser && (currentUser.isAdmin || m.sender === currentUser.nickname));
-        const msgAvatar = isMine
-          ? (currentUser.avatar || m.senderAvatar || '')
-          : (m.senderAvatar || active.partnerAvatar || '');
-        const msgAvatarHtml = (!isMine && active.isSupportThread)
-          ? `<span class="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs flex-shrink-0 mt-0.5">📮</span>`
-          : (msgAvatar
-            ? `<img src="${msgAvatar}" alt="${m.sender}" class="w-7 h-7 rounded-full object-cover flex-shrink-0 border border-stone-200 mt-0.5" />`
-            : `<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs flex-shrink-0 border border-stone-200 mt-0.5">🐾</span>`);
-
         return `
-          <div class="flex items-end gap-2 ${isMine ? 'justify-end' : 'justify-start'}">
-            ${!isMine ? msgAvatarHtml : ''}
-            <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[78%]">
-              <div class="rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-sm ${isMine ? 'bg-amber-500 text-white rounded-br-sm' : 'bg-white border border-stone-200/80 text-stone-800 rounded-bl-sm'}">
-                <p class="whitespace-pre-line">${m.text}</p>
-              </div>
-              <div class="flex items-center gap-1.5 mt-1 px-1">
-                <span class="text-[10px] text-stone-400">${m.time}</span>
-                ${canDeleteMsg ? `<button type="button" onclick="deleteDirectMessage('${active.id}', '${m.id}')" class="text-[10px] font-semibold text-rose-400 hover:text-rose-600">삭제</button>` : ''}
-              </div>
+          <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+            <div class="max-w-[80%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-2xs ${isMine ? 'bg-amber-500 text-white rounded-br-xs' : 'bg-white border border-stone-200/80 text-stone-800 rounded-bl-xs'}">
+              ${m.text}
             </div>
-            ${isMine ? msgAvatarHtml : ''}
+            <span class="text-[10px] text-stone-400 mt-1 px-1">${isMine ? '나' : m.sender} · ${m.time}</span>
           </div>
         `;
-      }).join('') : `<p class="text-xs text-stone-400 text-center py-8">이 대화방의 쪽지가 비어 있어요. 새 쪽지를 보내보세요!</p>`;
-      msgsEl.scrollTop = msgsEl.scrollHeight;
+      }).join('');
+      msgEl.scrollTop = msgEl.scrollHeight;
     }
 
     function sendDirectMessage() {
-      if (!currentUser) {
-        alert('로그인 후 쪽지를 보낼 수 있습니다.');
-        openAuthModal('login');
-        return;
-      }
-      const inp = document.getElementById('message-input');
-      const text = inp.value.trim();
+      if (!currentUser) return;
+      const activeThread = messageThreads.find(t => t.id === activeThreadId);
+      if (!activeThread) return;
+      const input = document.getElementById('message-input');
+      const text = input.value.trim();
       if (!text) return;
 
-      const active = messageThreads.find(t => t.id === activeThreadId);
-      if (!active) return;
-
-      active.messages.push({
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      activeThread.messages.push({
         id: 'm-' + Date.now(),
         sender: currentUser.nickname,
         senderAvatar: currentUser.avatar || '',
         text,
-        time: '방금 전'
+        time: nowTime
       });
-      inp.value = '';
+      input.value = '';
+
+      const idx = messageThreads.indexOf(activeThread);
+      if (idx > 0) {
+        messageThreads.splice(idx, 1);
+        messageThreads.unshift(activeThread);
+      }
       renderMessageModal();
     }
 
     function openMessageFromDetail() {
       if (!currentUser) {
-        alert('로그인 후 쪽지를 보낼 수 있습니다.');
+        alert('쪽지 보내기는 로그인 후 이용할 수 있어요.');
         openAuthModal('login');
         return;
       }
-      const post = posts.find(x => x.id === currentPostId);
+      const post = posts.find(p => p.id === currentPostId);
       if (!post) return;
       if (post.author === currentUser.nickname) {
-        alert('내가 작성한 글이에요.');
+        alert('내가 작성한 글이에요. 쪽지함에서 받은 쪽지를 확인해 보세요!');
+        closeDetailModal();
+        openMessageModal();
         return;
       }
 
-      let thread = messageThreads.find(t => !t.isSupportThread && t.partner === post.author && t.postId === post.id);
-      if (!thread) {
-        thread = messageThreads.find(t => !t.isSupportThread && t.partner === post.author);
-      }
+      let thread = messageThreads.find(t => t.partner === post.author && t.postId === post.id)
+        || messageThreads.find(t => t.partner === post.author);
+
       if (!thread) {
         thread = {
           id: 'thread-' + Date.now(),
@@ -1267,125 +1310,352 @@
           messages: []
         };
         messageThreads.unshift(thread);
-      } else {
-        if (post.avatar) thread.partnerAvatar = post.avatar;
-        thread.postId = post.id;
-        thread.postCategory = post.category;
-        thread.postTitle = post.title;
       }
-      activeThreadId = thread.id;
+
       closeDetailModal();
       openMessageModal(thread.id);
     }
 
-    function openAuthModal(m = 'login') {
-      closeRecoveryView();
-      switchAuthMode(m);
+    function updateMyPageBadge() {
+      const badge = document.getElementById('mypage-badge');
+      if (!badge || !currentUser) return;
+      badge.textContent = currentUser.isAdmin ? '🛡️ 운영자' : '🐾 집사 회원';
+      badge.className = currentUser.isAdmin
+        ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white'
+        : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-amber-700 border border-amber-200';
+    }
+
+    function openMyPageModal() {
+      if (!currentUser) {
+        openAuthModal('login');
+        return;
+      }
+      document.getElementById('mypage-email').textContent = currentUser.email;
+      document.getElementById('mypage-nickname-input').value = currentUser.nickname;
+      document.getElementById('mypage-region-select').value = currentUser.favoriteRegion || '전체';
+      draftAvatarBase64 = currentUser.avatar || '';
+      renderAvatarBox(document.getElementById('mypage-avatar-preview'), draftAvatarBase64);
+      updateMyPageBadge();
+      const fb = document.getElementById('profile-feedback');
+      fb.classList.add('hidden');
+      fb.textContent = '';
+
+      currentActivityTab = 'posts';
+      switchActivityTab('posts');
+      renderPetProfiles();
+      document.getElementById('mypage-modal').classList.remove('hidden');
+    }
+
+    function closeMyPageModal() {
+      document.getElementById('mypage-modal').classList.add('hidden');
+    }
+
+    function logoutFromMyPage() {
+      closeMyPageModal();
+      logout();
+    }
+
+    function handleAvatarFileChange(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      resizeImageToDataUrl(file, 240, dataUrl => {
+        draftAvatarBase64 = dataUrl;
+        renderAvatarBox(document.getElementById('mypage-avatar-preview'), draftAvatarBase64);
+      });
+    }
+
+    function resetProfileAvatar() {
+      draftAvatarBase64 = '';
+      renderAvatarBox(document.getElementById('mypage-avatar-preview'), '');
+      const fileInput = document.getElementById('mypage-avatar-input');
+      if (fileInput) fileInput.value = '';
+    }
+
+    function handleProfileSave(event) {
+      event.preventDefault();
+      if (!currentUser) return;
+      const input = document.getElementById('mypage-nickname-input');
+      const nextNick = input.value.trim();
+      if (nextNick.length < 2 || nextNick.length > 12) {
+        alert('닉네임은 2자 이상 12자 이하로 입력해 주세요.');
+        return;
+      }
+
+      const prevNick = currentUser.nickname;
+      const nextAvatar = draftAvatarBase64 || '';
+      const nextRegion = document.getElementById('mypage-region-select').value || '전체';
+
+      currentUser.nickname = nextNick;
+      currentUser.avatar = nextAvatar;
+      currentUser.favoriteRegion = nextRegion;
+      currentUser.needsProfileSetup = false;
+      syncCurrentUserToAccounts();
+
+      posts.forEach(p => {
+        if (p.author === prevNick) {
+          p.author = nextNick;
+          p.avatar = nextAvatar;
+        }
+        (p.comments || []).forEach(c => {
+          if (c.author === prevNick) {
+            c.author = nextNick;
+            c.avatar = nextAvatar;
+          }
+        });
+      });
+
+      messageThreads.forEach(t => {
+        (t.messages || []).forEach(m => {
+          if (m.sender === prevNick) {
+            m.sender = nextNick;
+            m.senderAvatar = nextAvatar;
+          }
+        });
+      });
+
+      const fb = document.getElementById('profile-feedback');
+      fb.textContent = `프로필이 저장되었어요! (${nextNick}${nextRegion !== '전체' ? ' · 📍 ' + nextRegion : ''})`;
+      fb.classList.remove('hidden');
+
+      renderAuthArea();
+      renderOnboardingBanner();
+      renderRankingBoard();
+      renderPosts();
+      renderMyActivity();
+      if (currentPostId) openDetailModal(currentPostId);
+    }
+
+    function renderPetProfiles() {
+      if (!currentUser) return;
+      if (!Array.isArray(currentUser.pets)) currentUser.pets = [];
+      document.getElementById('mypage-pet-count').textContent = currentUser.pets.length;
+
+      const listEl = document.getElementById('pet-profile-list');
+      if (!currentUser.pets.length) {
+        listEl.innerHTML = `<p class="text-xs text-stone-400 py-1">아직 등록된 반려동물이 없어요. 아래에서 추가해 보세요!</p>`;
+        return;
+      }
+
+      listEl.innerHTML = currentUser.pets.map(pet => {
+        const icon = pet.species === '고양이' ? '🐱' : '🐶';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200/70 rounded-xl px-3 py-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-stone-900">${icon} ${pet.name} <span class="text-[11px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded ml-1">${pet.species}</span></p>
+              ${pet.desc ? `<p class="text-[11px] text-stone-500 truncate mt-0.5">${pet.desc}</p>` : ''}
+            </div>
+            <button type="button" onclick="removePetProfile(${pet.id})" class="text-[11px] font-semibold text-rose-500 hover:bg-rose-50 px-2 py-1 rounded">삭제</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addPetProfile() {
+      if (!currentUser) return;
+      const species = document.getElementById('new-pet-species').value;
+      const nameInput = document.getElementById('new-pet-name');
+      const descInput = document.getElementById('new-pet-desc');
+      const name = nameInput.value.trim();
+      const desc = descInput.value.trim();
+
+      if (!name) {
+        alert('반려동물 이름을 입력해 주세요!');
+        nameInput.focus();
+        return;
+      }
+
+      if (!Array.isArray(currentUser.pets)) currentUser.pets = [];
+      currentUser.pets.push({
+        id: Date.now() + Math.floor(Math.random() * 100),
+        species,
+        name,
+        desc
+      });
+      currentUser.needsProfileSetup = false;
+      syncCurrentUserToAccounts();
+
+      nameInput.value = '';
+      descInput.value = '';
+      renderPetProfiles();
+      renderOnboardingBanner();
+      renderAuthArea();
+    }
+
+    function removePetProfile(petId) {
+      if (!currentUser || !Array.isArray(currentUser.pets)) return;
+      currentUser.pets = currentUser.pets.filter(p => p.id !== petId);
+      if (selectedWritePetName && !currentUser.pets.some(p => p.name === selectedWritePetName)) {
+        selectedWritePetName = '';
+      }
+      syncCurrentUserToAccounts();
+      renderPetProfiles();
+    }
+
+    function switchActivityTab(tab) {
+      currentActivityTab = tab;
+      const postsBtn = document.getElementById('activity-tab-posts');
+      const commentsBtn = document.getElementById('activity-tab-comments');
+
+      if (tab === 'posts') {
+        postsBtn.className = 'py-2 rounded-lg bg-white text-stone-900 shadow-sm';
+        commentsBtn.className = 'py-2 rounded-lg text-stone-500';
+      } else {
+        commentsBtn.className = 'py-2 rounded-lg bg-white text-stone-900 shadow-sm';
+        postsBtn.className = 'py-2 rounded-lg text-stone-500';
+      }
+      renderMyActivity();
+    }
+
+    function renderMyActivity() {
+      if (!currentUser) return;
+      const myNick = currentUser.nickname;
+      const myPosts = posts.filter(p => p.author === myNick);
+      const myComments = [];
+      posts.forEach(p => {
+        (p.comments || []).forEach(c => {
+          if (c.author === myNick) {
+            myComments.push({ postId: p.id, postTitle: p.title, text: c.text, time: c.time });
+          }
+        });
+      });
+
+      document.getElementById('mypage-post-count').textContent = myPosts.length;
+      document.getElementById('mypage-comment-count').textContent = myComments.length;
+
+      const listEl = document.getElementById('activity-list');
+      if (currentActivityTab === 'posts') {
+        if (!myPosts.length) {
+          listEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-4">아직 작성한 글이 없어요.</p>`;
+          return;
+        }
+        listEl.innerHTML = myPosts.map(p => `
+          <div onclick="closeMyPageModal(); openDetailModal(${p.id});" class="p-2.5 rounded-xl bg-stone-50 hover:bg-amber-50/70 border border-stone-200/70 cursor-pointer transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-amber-700">${p.category} · ${getRegionBadge(p.region)}</span>
+              <span class="text-[11px] font-bold text-rose-500">❤️ ${p.likes}</span>
+            </div>
+            <p class="text-xs font-bold text-stone-900 truncate mt-0.5">${p.title}</p>
+            <p class="text-[11px] text-stone-400 mt-0.5">${p.time} · 댓글 ${(p.comments || []).length}</p>
+          </div>
+        `).join('');
+      } else {
+        if (!myComments.length) {
+          listEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-4">아직 작성한 댓글이 없어요.</p>`;
+          return;
+        }
+        listEl.innerHTML = myComments.map(c => `
+          <div onclick="closeMyPageModal(); openDetailModal(${c.postId});" class="p-2.5 rounded-xl bg-stone-50 hover:bg-amber-50/70 border border-stone-200/70 cursor-pointer transition">
+            <p class="text-[11px] font-semibold text-stone-400 truncate">원글: ${c.postTitle}</p>
+            <p class="text-xs text-stone-800 mt-0.5">${c.text}</p>
+            <p class="text-[10px] text-stone-400 mt-0.5">${c.time}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openAuthModal(mode) {
+      authMode = mode;
+      document.getElementById('auth-main-view').classList.remove('hidden');
+      document.getElementById('auth-recovery-view').classList.add('hidden');
+      document.getElementById('signup-nickname-wrap').classList.toggle('hidden', mode !== 'signup');
+      document.getElementById('auth-submit-btn').textContent = mode === 'login' ? '로그인하기' : '회원가입하기';
+      document.getElementById('tab-login').className = mode === 'login' ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
+      document.getElementById('tab-signup').className = mode === 'signup' ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
       document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function switchAuthMode(mode) {
+      openAuthModal(mode);
     }
 
     function closeAuthModal() {
       document.getElementById('auth-modal').classList.add('hidden');
-      closeRecoveryView();
+      document.getElementById('auth-nickname').value = '';
+      document.getElementById('auth-email').value = '';
+      document.getElementById('auth-password').value = '';
     }
 
-    function switchAuthMode(m) {
-      authMode = m;
-      const isS = m === 'signup';
-      const nickInput = document.getElementById('auth-nickname');
-      document.getElementById('signup-nickname-wrap').classList.toggle('hidden', !isS);
-      nickInput.required = isS;
-      document.getElementById('auth-submit-btn').textContent = isS ? '회원가입 완료' : '로그인하기';
-      document.getElementById('tab-signup').className = isS ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
-      document.getElementById('tab-login').className = !isS ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
-    }
-
-    function openRecoveryView(tab = 'find-id') {
+    function openRecoveryView(initialTab = 'find-id') {
       document.getElementById('auth-main-view').classList.add('hidden');
       document.getElementById('auth-recovery-view').classList.remove('hidden');
-      switchRecoveryTab(tab);
+      document.getElementById('find-id-result').classList.add('hidden');
+      document.getElementById('reset-pw-result').classList.add('hidden');
+      document.getElementById('reset-pw-code-box').classList.add('hidden');
+      switchRecoveryTab(initialTab);
     }
 
     function closeRecoveryView() {
       document.getElementById('auth-recovery-view').classList.add('hidden');
       document.getElementById('auth-main-view').classList.remove('hidden');
-      document.getElementById('find-id-result').classList.add('hidden');
-      document.getElementById('reset-pw-result').classList.add('hidden');
-      document.getElementById('reset-pw-code-box').classList.add('hidden');
-      pendingResetEmail = '';
-      pendingResetCode = '';
     }
 
     function switchRecoveryTab(tab) {
       const isFindId = tab === 'find-id';
-      document.getElementById('panel-find-id').classList.toggle('hidden', !isFindId);
-      document.getElementById('panel-reset-pw').classList.toggle('hidden', isFindId);
       document.getElementById('tab-find-id').className = isFindId
         ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm'
         : 'py-2 rounded-lg text-stone-500';
       document.getElementById('tab-reset-pw').className = !isFindId
         ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm'
         : 'py-2 rounded-lg text-stone-500';
+      document.getElementById('panel-find-id').classList.toggle('hidden', !isFindId);
+      document.getElementById('panel-reset-pw').classList.toggle('hidden', isFindId);
     }
 
     function handleFindEmail() {
       const nick = document.getElementById('find-id-nickname').value.trim();
       const petName = document.getElementById('find-id-petname').value.trim();
-      const resBox = document.getElementById('find-id-result');
+      const box = document.getElementById('find-id-result');
+      box.classList.remove('hidden');
 
       if (!nick) {
-        alert('가입 시 사용한 닉네임을 입력해 주세요.');
-        document.getElementById('find-id-nickname').focus();
+        box.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
+        box.textContent = '집사 닉네임을 입력해 주세요.';
         return;
       }
 
-      const nickMatches = registeredAccounts.filter(a => a.nickname === nick);
-      resBox.classList.remove('hidden');
+      const matches = registeredAccounts.filter(acc => {
+        const nickMatch = acc.nickname === nick;
+        if (!nickMatch) return false;
+        if (!petName) return true;
+        return (acc.pets || []).some(p => p.name === petName);
+      });
 
-      if (!nickMatches.length) {
-        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-800';
-        resBox.innerHTML = `<strong>일치하는 닉네임을 찾지 못했어요.</strong><br/>입력한 닉네임을 다시 확인하시거나 아래 고객센터로 문의해 주세요.`;
+      if (!matches.length) {
+        box.className = 'rounded-xl p-3 text-xs leading-relaxed bg-stone-100 border border-stone-200 text-stone-600';
+        box.innerHTML = '일치하는 가입 계정을 찾지 못했어요. 닉네임이나 반려동물 이름을 확인하거나 <strong>운영자 고객센터</strong>로 문의해 주세요.';
         return;
       }
 
-      if (petName) {
-        const bothMatches = nickMatches.filter(a => Array.isArray(a.pets) && a.pets.some(p => p.name === petName));
-        if (bothMatches.length) {
-          const hints = bothMatches.map(a => `• <strong>${maskEmail(a.email)}</strong>`).join('<br/>');
-          resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
-          resBox.innerHTML = `🎉 일치하는 가입 계정을 찾았어요!<br/><div class="mt-1">${hints}</div>`;
-          return;
-        }
-        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-amber-50 border border-amber-200 text-amber-900';
-        resBox.innerHTML = `닉네임은 일치하지만 반려동물 이름이 맞지 않아요.<br/>반려동물을 아직 등록하지 않았다면 반려동물 칸을 비우고 다시 조회해 보세요.`;
-        return;
-      }
-
-      const hints = nickMatches.map(a => `• <strong>${maskEmail(a.email)}</strong>`).join('<br/>');
-      resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
-      resBox.innerHTML = `🔍 입력하신 닉네임과 일치하는 이메일 힌트예요:<br/><div class="mt-1">${hints}</div>`;
+      box.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
+      box.innerHTML = `
+        <p class="font-bold mb-1">일치하는 가입 이메일 힌트를 찾았어요!</p>
+        <ul class="space-y-1">
+          ${matches.map(m => `<li>• <strong>${m.nickname}</strong> — <span class="font-mono font-bold">${maskEmail(m.email)}</span></li>`).join('')}
+        </ul>
+      `;
     }
 
     function sendPasswordResetCode() {
-      const email = document.getElementById('reset-pw-email').value.trim().toLowerCase();
+      const emailInput = document.getElementById('reset-pw-email');
+      const email = emailInput.value.trim();
       const resBox = document.getElementById('reset-pw-result');
       const codeBox = document.getElementById('reset-pw-code-box');
       const noticeBox = document.getElementById('reset-pw-code-notice');
+      resBox.classList.add('hidden');
 
-      if (!email || !email.includes('@')) {
-        alert('올바른 이메일 주소를 입력해 주세요.');
-        document.getElementById('reset-pw-email').focus();
+      if (!email) {
+        resBox.classList.remove('hidden');
+        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
+        resBox.textContent = '가입하신 이메일 주소를 입력해 주세요.';
         return;
       }
 
-      const acc = registeredAccounts.find(a => a.email.toLowerCase() === email);
-      resBox.classList.add('hidden');
-
+      const acc = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
       if (!acc) {
-        codeBox.classList.add('hidden');
         resBox.classList.remove('hidden');
-        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-800';
-        resBox.innerHTML = `해당 이메일로 가입된 계정을 찾을 수 없어요.<br/><strong>아이디(이메일) 찾기</strong>에서 가입 이메일을 먼저 확인해 보세요.`;
+        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
+        resBox.textContent = '등록되지 않은 이메일 주소예요. 회원가입을 진행하거나 이메일을 다시 확인해 주세요.';
+        codeBox.classList.add('hidden');
         return;
       }
 
@@ -1393,7 +1663,7 @@
       pendingResetCode = String(Math.floor(100000 + Math.random() * 900000));
       document.getElementById('reset-pw-code-input').value = '';
       document.getElementById('reset-pw-new-password').value = '';
-      noticeBox.innerHTML = `📩 <strong>${acc.email}</strong>로 인증코드를 발송했어요.<br/><span class="text-sky-700">(프로토타입 테스트 코드: <strong>${pendingResetCode}</strong>)</span>`;
+      noticeBox.innerHTML = `<strong>${maskEmail(acc.email)}</strong>으로 6자리 인증코드를 발송했어요.<br/>체험용 인증코드: <span class="font-mono font-extrabold text-sky-700 bg-white px-1.5 py-0.5 rounded border border-sky-200">${pendingResetCode}</span>`;
       codeBox.classList.remove('hidden');
     }
 
@@ -1401,17 +1671,21 @@
       const codeInput = document.getElementById('reset-pw-code-input').value.trim();
       const newPw = document.getElementById('reset-pw-new-password').value;
       const resBox = document.getElementById('reset-pw-result');
+      resBox.classList.remove('hidden');
 
       if (!pendingResetEmail || !pendingResetCode) {
-        alert('먼저 인증코드를 발송해 주세요.');
+        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
+        resBox.textContent = '먼저 [코드 발송] 버튼을 눌러 인증코드를 받아 주세요.';
         return;
       }
       if (codeInput !== pendingResetCode) {
-        alert('6자리 인증코드가 일치하지 않아요. 다시 확인해 주세요.');
+        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
+        resBox.textContent = '인증코드가 일치하지 않아요. 다시 확인해 주세요.';
         return;
       }
       if (!newPw || newPw.length < 6) {
-        alert('새 비밀번호는 6자 이상 입력해 주세요.');
+        resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-700';
+        resBox.textContent = '새 비밀번호는 6자 이상으로 입력해 주세요.';
         return;
       }
 
@@ -1419,88 +1693,62 @@
       if (acc) {
         acc.password = newPw;
       }
-
-      document.getElementById('reset-pw-code-box').classList.add('hidden');
-      resBox.classList.remove('hidden');
-      resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
-      resBox.innerHTML = `✅ 비밀번호가 성공적으로 변경되었어요!<br/>로그인 화면으로 돌아가 <strong>${pendingResetEmail}</strong>과 새 비밀번호로 로그인해 보세요.`;
       pendingResetEmail = '';
       pendingResetCode = '';
+      document.getElementById('reset-pw-code-box').classList.add('hidden');
+      resBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
+      resBox.innerHTML = `비밀번호가 안전하게 변경되었어요! <button type="button" onclick="closeRecoveryView(); document.getElementById('auth-email').value='${acc ? acc.email : ''}';" class="underline font-bold ml-1">로그인하러 가기 →</button>`;
     }
 
     function handleAuthSubmit(e) {
       e.preventDefault();
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
-      const rawNick = document.getElementById('auth-nickname').value.trim();
-      const isNewSignup = authMode === 'signup';
+      const nickInput = document.getElementById('auth-nickname').value.trim();
 
-      if (isNewSignup) {
-        if (rawNick.length < 2) {
-          alert('닉네임은 2자 이상 입력해 주세요.');
+      if (authMode === 'signup') {
+        if (!nickInput || nickInput.length < 2) {
+          alert('집사 닉네임을 2자 이상 입력해 주세요.');
           return;
         }
-        const exists = registeredAccounts.some(a => a.email.toLowerCase() === email.toLowerCase());
-        if (exists) {
-          alert('이미 가입된 이메일 주소예요. 로그인하거나 아이디 찾기/비밀번호 재설정을 이용해 주세요.');
+        const existing = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
+        if (existing) {
+          alert('이미 가입된 이메일이에요. 로그인 탭에서 로그인해 주세요.');
           return;
         }
         const newAcc = {
           email,
           password,
-          nickname: rawNick,
+          nickname: nickInput,
           avatar: '',
           favoriteRegion: '전체',
           pets: [],
           isAdmin: false
         };
         registeredAccounts.push(newAcc);
-        currentUser = {
-          ...newAcc,
-          pets: [],
-          needsProfileSetup: true
-        };
+        currentUser = { ...newAcc, pets: [], needsProfileSetup: true };
+        alert(`${currentUser.nickname}님, 멍냥동네 가입을 환영해요! 🐾`);
       } else {
-        const matchedAcc = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
-        if (matchedAcc) {
-          if (matchedAcc.password && matchedAcc.password !== password) {
-            alert('비밀번호가 일치하지 않아요. 비밀번호 재설정을 이용해 새 비밀번호로 변경해 보세요.');
-            return;
-          }
-          currentUser = {
-            ...matchedAcc,
-            pets: Array.isArray(matchedAcc.pets) ? [...matchedAcc.pets] : [],
-            needsProfileSetup: false
-          };
-        } else {
-          const fallbackNick = email.split('@')[0] || '집사';
-          currentUser = {
-            email,
-            nickname: fallbackNick,
-            avatar: '',
-            favoriteRegion: '전체',
-            pets: [],
-            isAdmin: false,
-            needsProfileSetup: false
-          };
+        const matched = registeredAccounts.find(a => a.email.toLowerCase() === email.toLowerCase());
+        if (matched && matched.password && matched.password !== password) {
+          alert('비밀번호가 일치하지 않아요. 비밀번호 재설정을 이용해 보세요.');
+          return;
         }
+        const defaultNick = (nickInput || matched?.nickname || email.split('@')[0] || '집사').slice(0, 12);
+        currentUser = matched
+          ? { ...matched, pets: Array.isArray(matched.pets) ? [...matched.pets] : [], needsProfileSetup: false }
+          : { email, password, nickname: defaultNick, avatar: '', favoriteRegion: '전체', pets: [], isAdmin: false, needsProfileSetup: false };
       }
 
       closeAuthModal();
       renderAuthArea();
       renderOnboardingBanner();
+      renderPosts();
       if (currentPostId) openDetailModal(currentPostId);
     }
 
     function quickDemoLogin() {
-      const adminAcc = registeredAccounts.find(a => a.nickname === '운영자') || {
-        email: 'admin@daengnyang.kr',
-        nickname: '운영자',
-        avatar: '',
-        favoriteRegion: '대구',
-        pets: [{ id: 1, species: '강아지', name: '찌니', desc: '산책왕' }],
-        isAdmin: true
-      };
+      const adminAcc = registeredAccounts.find(a => a.isAdmin) || registeredAccounts[0];
       currentUser = {
         ...adminAcc,
         pets: Array.isArray(adminAcc.pets) ? [...adminAcc.pets] : [],
@@ -1509,420 +1757,214 @@
       closeAuthModal();
       renderAuthArea();
       renderOnboardingBanner();
+      renderPosts();
       if (currentPostId) openDetailModal(currentPostId);
     }
 
-    function logout() {
+    async function logout() {
+      try {
+        await supabaseClient.auth.signOut();
+      } catch (e) {
+        // 로컬 데모 세션 로그아웃은 정상 진행
+      }
       currentUser = null;
-      writeDraft = null;
-      updateDraftIndicator();
       closeMyPageModal();
       closeMessageModal();
       closeSupportModal();
       renderAuthArea();
       renderOnboardingBanner();
-      if (currentPostId) openDetailModal(currentPostId);
-    }
-
-    function logoutFromMyPage() {
-      logout();
-    }
-
-    function openMyPageModal() {
-      if (!currentUser) {
-        alert('로그인 후 이용할 수 있습니다.');
-        openAuthModal('login');
-        return;
-      }
-      if (currentUser.needsProfileSetup) {
-        currentUser.needsProfileSetup = false;
-        renderOnboardingBanner();
-        renderAuthArea();
-      }
-      if (!Array.isArray(currentUser.pets)) currentUser.pets = [];
-      draftAvatarBase64 = currentUser.avatar || '';
-      currentActivityTab = 'posts';
-
-      document.getElementById('mypage-email').textContent = currentUser.email;
-      document.getElementById('mypage-badge').textContent = currentUser.isAdmin ? '운영자 계정' : '집사 회원';
-      document.getElementById('mypage-region-select').value = currentUser.favoriteRegion || '전체';
-      document.getElementById('mypage-nickname-input').value = currentUser.nickname;
-      document.getElementById('mypage-avatar-input').value = '';
-      renderAvatarBox(document.getElementById('mypage-avatar-preview'), draftAvatarBase64);
-
-      const fb = document.getElementById('profile-feedback');
-      fb.classList.add('hidden');
-      fb.textContent = '';
-
-      renderPetProfiles();
-      refreshActivityCountsAndList();
-      updateActivityTabButtons();
-      document.getElementById('mypage-modal').classList.remove('hidden');
-    }
-
-    function closeMyPageModal() {
-      document.getElementById('mypage-modal').classList.add('hidden');
-    }
-
-    function handleAvatarFileChange(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      resizeImageToDataUrl(file, 200, dataUrl => {
-        draftAvatarBase64 = dataUrl;
-        renderAvatarBox(document.getElementById('mypage-avatar-preview'), draftAvatarBase64);
-      });
-    }
-
-    function resetProfileAvatar() {
-      draftAvatarBase64 = '';
-      document.getElementById('mypage-avatar-input').value = '';
-      renderAvatarBox(document.getElementById('mypage-avatar-preview'), '');
-    }
-
-    function handleProfileSave(e) {
-      e.preventDefault();
-      if (!currentUser) return;
-      const nextNick = document.getElementById('mypage-nickname-input').value.trim();
-      if (nextNick.length < 2 || nextNick.length > 12) {
-        alert('닉네임은 2자 이상 12자 이하로 입력해 주세요.');
-        return;
-      }
-
-      const prevNick = currentUser.nickname;
-      currentUser.nickname = nextNick;
-      currentUser.avatar = draftAvatarBase64 || '';
-      currentUser.favoriteRegion = document.getElementById('mypage-region-select').value || '전체';
-      currentUser.needsProfileSetup = false;
-      syncCurrentUserToAccounts();
-
-      posts.forEach(p => {
-        if (p.author === prevNick || p.author === nextNick) {
-          p.author = nextNick;
-          p.avatar = currentUser.avatar;
-        }
-        p.comments.forEach(c => {
-          if (c.author === prevNick || c.author === nextNick) {
-            c.author = nextNick;
-            c.avatar = currentUser.avatar;
-          }
-        });
-      });
-
-      messageThreads.forEach(t => {
-        if (t.partner === prevNick || t.partner === nextNick) {
-          t.partner = nextNick;
-          t.partnerAvatar = currentUser.avatar;
-        }
-        t.messages.forEach(m => {
-          if (m.sender === prevNick || m.sender === nextNick) {
-            m.sender = nextNick;
-            m.senderAvatar = currentUser.avatar;
-          }
-        });
-      });
-
-      renderOnboardingBanner();
-      renderAuthArea();
       renderPosts();
       if (currentPostId) openDetailModal(currentPostId);
-      refreshActivityCountsAndList();
-
-      const fb = document.getElementById('profile-feedback');
-      fb.textContent = '프로필(닉네임·사진·내 동네)이 저장되고 기존 글·댓글·쪽지에도 반영되었어요!';
-      fb.classList.remove('hidden');
     }
 
-    function renderPetProfiles() {
-      if (!currentUser) return;
-      const pets = currentUser.pets || [];
-      document.getElementById('mypage-pet-count').textContent = pets.length;
-      const list = document.getElementById('pet-profile-list');
-      list.innerHTML = pets.length
-        ? pets.map(pet => `
-            <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200/70 rounded-xl px-3 py-2">
-              <div class="min-w-0">
-                <span class="text-xs font-extrabold text-stone-900">${pet.species === '고양이' ? '🐱' : '🐶'} ${pet.name}</span>
-                ${pet.desc ? `<span class="text-xs text-stone-500 ml-1.5">${pet.desc}</span>` : ''}
-              </div>
-              <button type="button" onclick="deletePetProfile(${pet.id})" class="text-[11px] font-semibold text-rose-500 hover:underline flex-shrink-0">삭제</button>
-            </div>
-          `).join('')
-        : `<p class="text-xs text-stone-400 text-center py-2">등록된 반려동물이 없어요. 아래에서 아이를 추가해 보세요!</p>`;
+    function getRegionBadge(region) {
+      return (!region || region === '전체') ? '전체지역' : `📍 ${region}`;
     }
 
-    function addPetProfile() {
-      if (!currentUser) return;
-      const nameInput = document.getElementById('new-pet-name');
-      const descInput = document.getElementById('new-pet-desc');
-      const species = document.getElementById('new-pet-species').value;
-      const name = nameInput.value.trim();
-      const desc = descInput.value.trim();
-      if (!name) {
-        alert('반려동물 이름을 입력해 주세요.');
-        nameInput.focus();
-        return;
-      }
-      if (!Array.isArray(currentUser.pets)) currentUser.pets = [];
-      currentUser.pets.push({ id: Date.now(), species, name, desc });
-      currentUser.needsProfileSetup = false;
-      syncCurrentUserToAccounts();
-      renderOnboardingBanner();
-      renderAuthArea();
-      nameInput.value = '';
-      descInput.value = '';
-      renderPetProfiles();
-    }
-
-    function deletePetProfile(petId) {
-      if (!currentUser || !Array.isArray(currentUser.pets)) return;
-      currentUser.pets = currentUser.pets.filter(p => p.id !== petId);
-      syncCurrentUserToAccounts();
-      renderPetProfiles();
-    }
-
-    function getMyPosts() {
-      if (!currentUser) return [];
-      return posts.filter(p => p.author === currentUser.nickname);
-    }
-
-    function getMyComments() {
-      if (!currentUser) return [];
-      const items = [];
-      posts.forEach(p => {
-        p.comments.forEach(c => {
-          if (c.author === currentUser.nickname) {
-            items.push({
-              postId: p.id,
-              postTitle: p.title,
-              commentId: c.id,
-              text: c.text,
-              time: c.time
-            });
-          }
-        });
+    function resetFilters() {
+      currentCategory = '전체';
+      currentPet = '전체';
+      currentPage = 1;
+      document.getElementById('region-filter').value = '전체';
+      document.getElementById('search-input').value = '';
+      document.getElementById('sort-select').value = 'latest';
+      document.querySelectorAll('.cat-btn').forEach((b, i) => {
+        b.className = i === 0 ? 'cat-btn py-2.5 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap' : 'cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap';
       });
-      return items;
-    }
-
-    function switchActivityTab(tab) {
-      currentActivityTab = tab;
-      updateActivityTabButtons();
-      renderActivityList();
-    }
-
-    function updateActivityTabButtons() {
-      const postsBtn = document.getElementById('activity-tab-posts');
-      const commentsBtn = document.getElementById('activity-tab-comments');
-      const isPosts = currentActivityTab === 'posts';
-      postsBtn.className = isPosts ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
-      commentsBtn.className = !isPosts ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
-    }
-
-    function refreshActivityCountsAndList() {
-      const myPosts = getMyPosts();
-      const myComments = getMyComments();
-      document.getElementById('mypage-post-count').textContent = myPosts.length;
-      document.getElementById('mypage-comment-count').textContent = myComments.length;
-      renderActivityList();
-    }
-
-    function renderActivityList() {
-      const box = document.getElementById('activity-list');
-      if (!currentUser) return;
-
-      if (currentActivityTab === 'posts') {
-        const myPosts = getMyPosts();
-        box.innerHTML = myPosts.length
-          ? myPosts.map(p => `
-              <div onclick="openPostFromMyPage(${p.id})" class="p-2.5 rounded-xl bg-stone-50 hover:bg-amber-50/70 border border-stone-200/70 hover:border-amber-300 cursor-pointer transition">
-                <div class="flex items-center justify-between gap-2 text-[11px] text-stone-400 mb-0.5">
-                  <span>${p.category} · ${getRegionBadge(p.region)}</span>
-                  <span>${p.time}</span>
-                </div>
-                <p class="text-xs font-bold text-stone-900 truncate">${p.title}</p>
-                <div class="text-[11px] text-stone-400 mt-1 flex gap-2.5">
-                  <span>❤️ ${p.likes}</span>
-                  <span>💬 ${p.comments.length}</span>
-                </div>
-              </div>
-            `).join('')
-          : `<p class="text-xs text-stone-400 text-center py-6">아직 작성한 글이 없어요.</p>`;
-        return;
-      }
-
-      const myComments = getMyComments();
-      box.innerHTML = myComments.length
-        ? myComments.map(c => `
-            <div onclick="openPostFromMyPage(${c.postId})" class="p-2.5 rounded-xl bg-stone-50 hover:bg-amber-50/70 border border-stone-200/70 hover:border-amber-300 cursor-pointer transition">
-              <div class="flex items-center justify-between gap-2 text-[11px] text-stone-400 mb-0.5">
-                <span class="truncate">원문: ${c.postTitle}</span>
-                <span class="flex-shrink-0">${c.time}</span>
-              </div>
-              <p class="text-xs font-semibold text-stone-800">${c.text}</p>
-            </div>
-          `).join('')
-        : `<p class="text-xs text-stone-400 text-center py-6">아직 작성한 댓글이 없어요.</p>`;
-    }
-
-    function openPostFromMyPage(postId) {
-      closeMyPageModal();
-      openDetailModal(postId);
-    }
-
-    function canDelete(a) { return currentUser && (currentUser.isAdmin || currentUser.nickname === a); }
-    function getPetBadge(p) { return p === '강아지' ? '🐶 강아지' : p === '고양이' ? '🐱 고양이' : '🐾 공통'; }
-    function getRegionBadge(r) { return (!r || r === '전체') ? '📍 전체' : `📍 ${r}`; }
-
-    function renderPosts() {
+      document.querySelectorAll('.pet-btn').forEach((b, i) => {
+        b.className = i === 0 ? 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white transition' : 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition';
+      });
       renderNoticeBanner();
       renderRankingBoard();
-      const list = document.getElementById('post-list');
-      const kw = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
-      const regionVal = document.getElementById('region-filter')?.value || '전체';
-      const sort = currentCategory === '멍냥스타'
-        ? contestSortMode
-        : (document.getElementById('sort-select')?.value || 'latest');
-
-      let filtered = posts.filter(p =>
-        (currentCategory === '전체' || p.category === currentCategory) &&
-        (currentPet === '전체' || p.pet === currentPet || p.pet === '공통') &&
-        (regionVal === '전체' || p.region === regionVal || p.region === '전체') &&
-        (!kw || p.title.toLowerCase().includes(kw) || p.content.toLowerCase().includes(kw) || (p.petName && p.petName.toLowerCase().includes(kw)) || (p.region && p.region.toLowerCase().includes(kw)))
-      );
-      if (sort === 'popular') filtered = [...filtered].sort((a, b) => b.likes - a.likes);
-
-      const perPage = getPerPage();
-      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-      if (currentPage > totalPages) currentPage = totalPages;
-      const startIdx = (currentPage - 1) * perPage;
-      const pagedItems = filtered.slice(startIdx, startIdx + perPage);
-
-      renderPagination(filtered.length);
-
-      if (currentCategory === '멍냥스타') {
-        list.className = 'grid grid-cols-2 sm:grid-cols-3 gap-3';
-        list.innerHTML = pagedItems.length ? pagedItems.map(p => {
-          const imgs = getPostImages(p);
-          const thumb = imgs[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=600&q=80';
-          return `
-          <article onclick="openDetailModal(${p.id})" class="group relative aspect-square rounded-2xl overflow-hidden bg-stone-200 border border-stone-200/80 hover:border-amber-400 cursor-pointer shadow-sm">
-            <img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-            <span class="absolute top-2.5 left-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-stone-800">${p.petName ? `🐾 ${p.petName}` : getPetBadge(p.pet)}</span>
-            <span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/55 text-white">${getRegionBadge(p.region)}</span>
-            ${imgs.length > 1 ? `<span class="absolute bottom-9 right-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/65 text-white">+${imgs.length - 1}장</span>` : ''}
-            <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs font-bold">
-              <div class="truncate mr-2">${renderAuthorInline(p.author, p.avatar, 'w-5 h-5 text-[11px]')}</div>
-              <span class="flex items-center gap-2 flex-shrink-0">
-                <span>❤️ ${p.likes}</span>
-                <span>💬 ${p.comments.length}</span>
-              </span>
-            </div>
-          </article>`;
-        }).join('') : `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
-        return;
-      }
-
-      list.className = 'space-y-3';
-      list.innerHTML = pagedItems.length ? pagedItems.map(p => {
-        const imgs = getPostImages(p);
-        const thumb = imgs[0] || '';
-        const isShareDone = p.category === '중고·나눔' && p.shareStatus === '나눔완료';
-        return `
-        <article onclick="openDetailModal(${p.id})" class="bg-white p-4 rounded-2xl border border-stone-200/80 hover:border-amber-400 hover:shadow-sm transition cursor-pointer flex justify-between gap-4 ${isShareDone ? 'opacity-80' : ''}">
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5 mb-2 flex-wrap">
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">${getPetBadge(p.pet)}</span>
-              ${getPetNameTagHtml(p.petName)}
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.category === '멍냥스타' ? 'bg-rose-50 text-rose-600' : 'bg-stone-100 text-stone-600'}">${p.category === '멍냥스타' ? '🏆멍냥스타' : p.category}</span>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">${getRegionBadge(p.region)}</span>
-              ${getShareBadgeHtml(p)}
-              <span class="text-xs text-stone-500 ml-1 inline-flex items-center gap-1">${renderAuthorInline(p.author, p.avatar, 'w-5 h-5 text-[11px]')}<span>· ${p.time}</span></span>
-            </div>
-            <h3 class="font-bold text-base text-stone-900 mb-1 truncate">${p.title}</h3>
-            <p class="text-sm text-stone-500 line-clamp-2">${p.content}</p>
-            <div class="mt-3 text-xs font-medium text-stone-400 flex items-center gap-3">
-              <span class="text-rose-500 font-semibold">❤️ ${p.likes}</span>
-              <span>💬 ${p.comments.length}</span>
-            </div>
-          </div>
-          ${thumb ? `
-            <div class="relative w-20 h-20 flex-shrink-0 self-center">
-              <img src="${thumb}" class="w-20 h-20 rounded-xl object-cover" />
-              ${imgs.length > 1 ? `<span class="absolute bottom-1 right-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-black/65 text-white">+${imgs.length - 1}</span>` : ''}
-            </div>
-          ` : ''}
-        </article>`;
-      }).join('') : `<div class="bg-white rounded-2xl p-10 text-center text-sm text-stone-400">게시글이 없습니다.</div>`;
-    }
-
-    function onFilterChange() {
-      if (currentCategory === '멍냥스타') {
-        const sortSel = document.getElementById('sort-select');
-        if (sortSel) contestSortMode = sortSel.value;
-      }
-      currentPage = 1;
       renderPosts();
     }
-    function filterCategory(c, btn) {
-      currentCategory = c;
+
+    function filterCategory(cat, btn) {
+      currentCategory = cat;
       currentPage = 1;
-      if (c === '멍냥스타') {
+      if (cat === '멍냥스타') {
         const sortSel = document.getElementById('sort-select');
         if (sortSel) sortSel.value = contestSortMode;
       }
       document.querySelectorAll('.cat-btn').forEach(b => b.className = 'cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap');
       if (btn) btn.className = 'cat-btn py-2.5 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap';
+      renderNoticeBanner();
+      renderRankingBoard();
       renderPosts();
     }
-    function filterPet(p, btn) {
-      currentPet = p;
+
+    function filterPet(pet, btn) {
+      currentPet = pet;
       currentPage = 1;
       document.querySelectorAll('.pet-btn').forEach(b => b.className = 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition');
       if (btn) btn.className = 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white transition';
       renderPosts();
     }
-    function resetFilters() {
-      document.getElementById('search-input').value = '';
-      document.getElementById('region-filter').value = '전체';
-      currentPage = 1;
-      filterCategory('전체', document.querySelector('.cat-btn'));
-      filterPet('전체', document.querySelector('.pet-btn'));
-    }
-    function updateLikeButtonUI(postId) {
-      const btn = document.getElementById('like-btn');
-      const label = document.getElementById('like-btn-label');
-      const isLiked = likedPostIds.has(postId);
-      btn.className = isLiked
-        ? 'flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-rose-500 text-white text-sm font-bold shadow-sm transition'
-        : 'flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold transition';
-      label.textContent = isLiked ? '💖 공감완료' : '❤️ 공감해요';
-    }
-    function openDetailModal(id) {
-      currentPostId = id;
-      const p = posts.find(x => x.id === id);
-      if (!p) return;
-      document.getElementById('detail-pet').textContent = getPetBadge(p.pet);
 
-      const petNameBadge = document.getElementById('detail-pet-name-badge');
-      if (p.petName) {
-        petNameBadge.textContent = `🐾 ${p.petName}`;
-        petNameBadge.classList.remove('hidden');
-      } else {
-        petNameBadge.classList.add('hidden');
+    function onFilterChange() {
+      currentPage = 1;
+      if (currentCategory === '멍냥스타') {
+        const sortSel = document.getElementById('sort-select');
+        if (sortSel) contestSortMode = sortSel.value;
+      }
+      renderPosts();
+    }
+
+    function renderPosts() {
+      renderRankingBoard();
+      const region = document.getElementById('region-filter').value;
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const sort = document.getElementById('sort-select').value;
+      const list = document.getElementById('post-list');
+
+      let filtered = posts.filter(p => {
+        const matchCat = currentCategory === '전체' || p.category === currentCategory;
+        const matchPet = currentPet === '전체' || p.pet === currentPet || p.pet === '공통';
+        const matchRegion = region === '전체' || p.region === region;
+        const matchQ = !q || p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q) || (p.petName && p.petName.toLowerCase().includes(q)) || p.author.toLowerCase().includes(q);
+        return matchCat && matchPet && matchRegion && matchQ;
+      });
+
+      if (sort === 'popular') filtered = [...filtered].sort((a, b) => b.likes - a.likes);
+
+      if (!filtered.length) {
+        document.getElementById('pagination-bar').innerHTML = '';
+        list.innerHTML = `<div class="bg-white rounded-2xl p-10 text-center text-stone-400 text-sm border border-stone-200/60">조건에 맞는 글이 아직 없어요. 첫 번째 글을 남겨보세요!</div>`;
+        return;
       }
 
-      document.getElementById('detail-category').textContent = p.category;
-      document.getElementById('detail-region').textContent = getRegionBadge(p.region);
+      const perPage = getPerPage();
+      const totalPages = Math.ceil(filtered.length / perPage);
+      if (currentPage > totalPages) currentPage = totalPages;
+      const startIdx = (currentPage - 1) * perPage;
+      const pageItems = filtered.slice(startIdx, startIdx + perPage);
+
+      const isContestGrid = currentCategory === '멍냥스타';
+      list.className = isContestGrid ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5' : 'space-y-3';
+
+      if (isContestGrid) {
+        const rankedByLikes = [...posts].filter(x => x.category === '멍냥스타').sort((a, b) => b.likes - a.likes);
+        list.innerHTML = pageItems.map(p => {
+          const rankIdx = rankedByLikes.findIndex(x => x.id === p.id);
+          const medal = rankIdx === 0 ? '🥇 1위' : rankIdx === 1 ? '🥈 2위' : rankIdx === 2 ? '🥉 3위' : '';
+          const imgs = getPostImages(p);
+          const thumb = imgs[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=500&q=80';
+          const isLiked = likedPostIds.has(p.id);
+          return `
+            <article onclick="openDetailModal(${p.id})" class="bg-white rounded-2xl border ${rankIdx === 0 ? 'border-amber-300 shadow-sm' : 'border-stone-200/70'} overflow-hidden hover:border-amber-400 cursor-pointer transition flex flex-col">
+              <div class="relative aspect-[4/3] bg-stone-100 overflow-hidden">
+                <img src="${thumb}" class="w-full h-full object-cover" />
+                ${medal ? `<span class="absolute top-2.5 left-2.5 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500 text-white shadow">${medal}</span>` : ''}
+                ${imgs.length > 1 ? `<span class="absolute bottom-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/65 text-white">+${imgs.length - 1}</span>` : ''}
+              </div>
+              <div class="p-3.5 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-1 flex-wrap mb-1.5">
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">${p.pet}</span>
+                    ${getPetNameTagHtml(p.petName)}
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">${getRegionBadge(p.region)}</span>
+                  </div>
+                  <h3 class="font-bold text-stone-900 text-sm line-clamp-1">${p.title}</h3>
+                  <p class="text-xs text-stone-500 line-clamp-2 mt-1">${p.content}</p>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-stone-400 mt-3 pt-2.5 border-t border-stone-100">
+                  <div class="flex items-center gap-1 min-w-0">${renderAuthorInline(p.author, p.avatar, 'w-4 h-4 text-[10px]')}<span>· ${p.time}</span></div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-bold ${isLiked ? 'text-rose-600' : 'text-rose-500'}">❤️ ${p.likes}</span>
+                    <span>💬 ${p.comments.length}</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+        renderPagination(filtered.length);
+        return;
+      }
+
+      list.innerHTML = pageItems.map(p => {
+        const imgs = getPostImages(p);
+        const isLiked = likedPostIds.has(p.id);
+        return `
+        <article onclick="openDetailModal(${p.id})" class="bg-white rounded-2xl p-4 border border-stone-200/70 hover:border-amber-400 cursor-pointer transition">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap mb-1.5">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">${p.pet}</span>
+                ${getPetNameTagHtml(p.petName)}
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">${p.category}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">${getRegionBadge(p.region)}</span>
+                ${getShareBadgeHtml(p)}
+              </div>
+              <h3 class="font-bold text-stone-900 text-base truncate">${p.title}</h3>
+              <p class="text-sm text-stone-500 line-clamp-2 mt-1">${p.content}</p>
+              <div class="flex items-center gap-2 text-xs text-stone-400 mt-3 flex-wrap">
+                ${renderAuthorInline(p.author, p.avatar, 'w-5 h-5 text-[11px]')}<span>· ${p.time}</span>
+                <span class="font-semibold ${isLiked ? 'text-rose-600' : ''}">❤️ ${p.likes}</span><span>💬 ${p.comments.length}</span>
+              </div>
+            </div>
+            ${imgs.length ? `
+              <div class="relative w-20 h-20 flex-shrink-0">
+                <img src="${imgs[0]}" class="w-20 h-20 object-cover rounded-xl" />
+                ${imgs.length > 1 ? `<span class="absolute bottom-1 right-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-black/70 text-white">+${imgs.length - 1}</span>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        </article>
+      `;
+      }).join('');
+
+      renderPagination(filtered.length);
+    }
+
+    function openDetailModal(id) {
+      const post = posts.find(p => p.id === id);
+      if (!post) return;
+      currentPostId = id;
+      document.getElementById('detail-pet').textContent = post.pet;
+      const petNameBadge = document.getElementById('detail-pet-name-badge');
+      if (post.petName) {
+        petNameBadge.textContent = `🐾 ${post.petName}`;
+        petNameBadge.classList.remove('hidden');
+      } else {
+        petNameBadge.textContent = '';
+        petNameBadge.classList.add('hidden');
+      }
+      document.getElementById('detail-category').textContent = post.category;
+      document.getElementById('detail-region').textContent = getRegionBadge(post.region);
 
       const shareBadge = document.getElementById('detail-share-badge');
       const shareToggleBtn = document.getElementById('detail-share-toggle-btn');
-      if (p.category === '중고·나눔') {
-        const status = p.shareStatus || '나눔중';
+      const shareMsgTip = document.getElementById('detail-share-message-tip');
+      if (post.category === '중고·나눔') {
+        const status = post.shareStatus || '나눔중';
         const isDone = status === '나눔완료';
         shareBadge.textContent = status;
         shareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}`;
-        if (canDelete(p.author)) {
+        shareBadge.classList.remove('hidden');
+        if (shareMsgTip) shareMsgTip.classList.remove('hidden');
+
+        if (currentUser && currentUser.nickname === post.author) {
           shareToggleBtn.textContent = isDone ? '나눔중으로 변경' : '나눔완료 처리';
           shareToggleBtn.classList.remove('hidden');
         } else {
@@ -1931,108 +1973,200 @@
       } else {
         shareBadge.classList.add('hidden');
         shareToggleBtn.classList.add('hidden');
+        if (shareMsgTip) shareMsgTip.classList.add('hidden');
       }
 
-      document.getElementById('detail-title').textContent = p.title;
-      document.getElementById('detail-meta').innerHTML = `${renderAuthorInline(p.author, p.avatar, 'w-5 h-5 text-[11px]')}<span>· ${p.time}</span>`;
+      document.getElementById('detail-title').textContent = post.title;
+      document.getElementById('detail-meta').innerHTML = `${renderAuthorInline(post.author, post.avatar, 'w-5 h-5 text-[11px]')}<span>· ${post.time}</span>`;
+      document.getElementById('detail-content').textContent = post.content;
+      document.getElementById('detail-likes').textContent = post.likes;
 
       const msgBtn = document.getElementById('detail-message-btn');
-      const isOtherAuthor = (!currentUser || p.author !== currentUser.nickname);
-      msgBtn.classList.toggle('hidden', !isOtherAuthor);
+      if (msgBtn) {
+        const showMsgBtn = Boolean(currentUser && currentUser.nickname !== post.author);
+        msgBtn.classList.toggle('hidden', !showMsgBtn);
+      }
 
-      const shareTip = document.getElementById('detail-share-message-tip');
-      shareTip.classList.toggle('hidden', !(p.category === '중고·나눔' && isOtherAuthor));
+      const isLiked = likedPostIds.has(post.id);
+      const likeBtn = document.getElementById('like-btn');
+      const likeLabel = document.getElementById('like-btn-label');
+      likeLabel.textContent = isLiked ? '❤️ 공감완료' : '❤️ 공감해요';
+      likeBtn.className = isLiked
+        ? 'flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-rose-400 bg-rose-100 text-rose-700 text-sm font-bold transition'
+        : 'flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold transition';
 
-      document.getElementById('detail-content').textContent = p.content;
-      document.getElementById('detail-likes').textContent = p.likes;
-      updateLikeButtonUI(id);
-      document.getElementById('detail-delete-btn').classList.toggle('hidden', !canDelete(p.author));
-
-      const imgs = getPostImages(p);
-      const iw = document.getElementById('detail-images-wrap');
+      const imgsWrap = document.getElementById('detail-images-wrap');
+      const imgs = getPostImages(post);
       if (imgs.length) {
-        iw.innerHTML = imgs.map((src, idx) => `
+        imgsWrap.innerHTML = imgs.map((src, idx) => `
           <div class="relative">
-            <img src="${src}" class="w-full max-h-96 object-cover rounded-xl border border-stone-100" />
-            ${imgs.length > 1 ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/55 text-white">${idx + 1} / ${imgs.length}</span>` : ''}
+            <img src="${src}" alt="첨부 사진 ${idx + 1}" class="w-full max-h-80 object-cover rounded-xl" />
+            ${imgs.length > 1 ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/60 text-white">${idx + 1} / ${imgs.length}</span>` : ''}
           </div>
         `).join('');
-        iw.classList.remove('hidden');
+        imgsWrap.classList.remove('hidden');
       } else {
-        iw.innerHTML = '';
-        iw.classList.add('hidden');
+        imgsWrap.innerHTML = '';
+        imgsWrap.classList.add('hidden');
       }
 
-      renderComments(p);
+      const delBtn = document.getElementById('detail-delete-btn');
+      delBtn.classList.toggle('hidden', !(currentUser && (currentUser.isAdmin || currentUser.nickname === post.author)));
+      renderComments(post);
       document.getElementById('detail-modal').classList.remove('hidden');
     }
+
     function toggleCurrentShareStatus() {
-      const p = posts.find(x => x.id === currentPostId);
-      if (!p || p.category !== '중고·나눔' || !canDelete(p.author)) return;
-      p.shareStatus = (p.shareStatus === '나눔완료') ? '나눔중' : '나눔완료';
-      openDetailModal(p.id);
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post || post.category !== '중고·나눔') return;
+      if (!currentUser || currentUser.nickname !== post.author) return;
+      post.shareStatus = (post.shareStatus === '나눔완료') ? '나눔중' : '나눔완료';
+      openDetailModal(post.id);
       renderPosts();
     }
+
     function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); currentPostId = null; }
-    function deleteCurrentPost() { if (!confirm('삭제하시겠습니까?')) return; const i = posts.findIndex(x => x.id === currentPostId); if (i > -1) posts.splice(i, 1); closeDetailModal(); renderPosts(); }
+
     function toggleLike() {
-      const p = posts.find(x => x.id === currentPostId);
-      if (!p) return;
-      if (likedPostIds.has(p.id)) {
-        likedPostIds.delete(p.id);
-        p.likes = Math.max(0, p.likes - 1);
-      } else {
-        likedPostIds.add(p.id);
-        p.likes += 1;
+      if (!currentUser) {
+        alert('공감하기는 로그인 후 이용할 수 있어요.');
+        openAuthModal('login');
+        return;
       }
-      document.getElementById('detail-likes').textContent = p.likes;
-      updateLikeButtonUI(p.id);
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post) return;
+      if (likedPostIds.has(post.id)) {
+        likedPostIds.delete(post.id);
+        post.likes = Math.max(0, post.likes - 1);
+      } else {
+        likedPostIds.add(post.id);
+        post.likes += 1;
+      }
+      document.getElementById('detail-likes').textContent = post.likes;
+      openDetailModal(post.id);
       renderPosts();
     }
-    function renderComments(p) {
-      document.getElementById('detail-comment-count').textContent = p.comments.length;
-      document.getElementById('comment-list').innerHTML = p.comments.length
-        ? p.comments.map(c => `<div class="bg-stone-50 rounded-xl p-3 text-xs"><div class="flex justify-between items-center mb-1"><span class="font-bold text-stone-800">${renderAuthorInline(c.author, c.avatar, 'w-5 h-5 text-[11px]')}</span><div><span class="text-stone-400 mr-2">${c.time}</span>${canDelete(c.author) ? `<button onclick="deleteComment(${c.id})" class="text-rose-500">삭제</button>` : ''}</div></div><p class="text-stone-700 pl-6">${c.text}</p></div>`).join('')
-        : `<p class="text-xs text-stone-400">첫 댓글을 남겨보세요!</p>`;
+
+    function renderComments(post) {
+      document.getElementById('detail-comment-count').textContent = post.comments.length;
+      const box = document.getElementById('comment-list');
+      box.innerHTML = post.comments.length ? post.comments.map(c => `
+        <div class="bg-stone-50 rounded-xl p-3">
+          <div class="flex items-center justify-between text-xs text-stone-400 mb-1">
+            <span class="font-semibold text-stone-700">${renderAuthorInline(c.author, c.avatar, 'w-4 h-4 text-[10px]')}</span>
+            <span>${c.time}</span>
+          </div>
+          <p class="text-sm text-stone-700">${c.text}</p>
+        </div>
+      `).join('') : `<p class="text-xs text-stone-400">첫 번째 댓글을 남겨보세요!</p>`;
     }
+
     function addComment() {
-      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
-      const inp = document.getElementById('comment-input');
-      const t = inp.value.trim();
-      if (!t) return;
-      const p = posts.find(x => x.id === currentPostId);
-      p.comments.push({ id: Date.now(), author: currentUser.nickname, avatar: currentUser.avatar || '', text: t, time: '방금 전' });
-      inp.value = '';
-      renderComments(p);
+      if (!currentUser) { alert('로그인 후 댓글을 작성할 수 있어요.'); openAuthModal('login'); return; }
+      const input = document.getElementById('comment-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post) return;
+      post.comments.push({ id: Date.now(), author: currentUser.nickname, avatar: currentUser.avatar || '', text, time: '방금 전' });
+      input.value = '';
+      renderComments(post);
       renderPosts();
     }
-    function deleteComment(cid) { const p = posts.find(x => x.id === currentPostId); p.comments = p.comments.filter(c => c.id !== cid); renderComments(p); renderPosts(); }
+
+    function deleteCurrentPost() {
+      if (!currentUser) return;
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post || !(currentUser.isAdmin || currentUser.nickname === post.author)) { alert('본인이 작성한 글만 삭제할 수 있어요.'); return; }
+      const idx = posts.findIndex(p => p.id === currentPostId);
+      if (idx !== -1) posts.splice(idx, 1);
+      closeDetailModal();
+      renderPosts();
+    }
 
     function onWriteCategoryChange() {
       const cat = document.getElementById('post-category').value;
       document.getElementById('write-share-wrap').classList.toggle('hidden', cat !== '중고·나눔');
     }
 
-    function renderWriteMyPets() {
-      const wrap = document.getElementById('write-my-pets-wrap');
-      const list = document.getElementById('write-my-pets-list');
-      const clearBtn = document.getElementById('clear-pet-tag-btn');
-      if (!wrap || !list) return;
+    function hasDraftContent(draft) {
+      if (!draft) return false;
+      return Boolean((draft.title || '').trim() || (draft.content || '').trim() || (draft.images && draft.images.length) || draft.petName);
+    }
 
-      const pets = (currentUser && Array.isArray(currentUser.pets)) ? currentUser.pets : [];
-      if (!pets.length) {
+    function updateDraftIndicators() {
+      const exists = hasDraftContent(writeDraft);
+      const fabDot = document.getElementById('fab-draft-dot');
+      const badge = document.getElementById('draft-saved-badge');
+      if (fabDot) fabDot.classList.toggle('hidden', !exists);
+      if (badge) badge.classList.toggle('hidden', !exists);
+    }
+
+    function saveWriteDraft() {
+      const draftObj = {
+        pet: document.getElementById('post-pet')?.value || '강아지',
+        category: document.getElementById('post-category')?.value || '자유게시판',
+        region: document.getElementById('post-region')?.value || '전체',
+        shareStatus: document.getElementById('post-share-status')?.value || '나눔중',
+        title: document.getElementById('post-title')?.value || '',
+        content: document.getElementById('post-content')?.value || '',
+        petName: selectedWritePetName || '',
+        images: [...uploadedImages]
+      };
+      writeDraft = hasDraftContent(draftObj) ? draftObj : null;
+      updateDraftIndicators();
+    }
+
+    function clearWriteDraft() {
+      writeDraft = null;
+      updateDraftIndicators();
+    }
+
+    function applyDraftToWriteForm() {
+      if (!writeDraft) return;
+      document.getElementById('post-pet').value = writeDraft.pet || '강아지';
+      document.getElementById('post-category').value = writeDraft.category || '자유게시판';
+      document.getElementById('post-region').value = writeDraft.region || '전체';
+      document.getElementById('post-share-status').value = writeDraft.shareStatus || '나눔중';
+      document.getElementById('post-title').value = writeDraft.title || '';
+      document.getElementById('post-content').value = writeDraft.content || '';
+      uploadedImages = Array.isArray(writeDraft.images) ? [...writeDraft.images] : [];
+      selectWritePetTag(writeDraft.petName || '', { keepPetAndCat: true, skipDraftSave: true });
+      onWriteCategoryChange();
+      renderWriteImages();
+      document.getElementById('draft-restore-banner').classList.add('hidden');
+      updateDraftIndicators();
+    }
+
+    function discardDraftAndReset() {
+      clearWriteDraft();
+      document.getElementById('draft-restore-banner').classList.add('hidden');
+      document.getElementById('post-title').value = '';
+      document.getElementById('post-content').value = '';
+      document.getElementById('post-image').value = '';
+      document.getElementById('post-share-status').value = '나눔중';
+      uploadedImages = [];
+      selectWritePetTag('', { keepPetAndCat: false, skipDraftSave: true });
+      onWriteCategoryChange();
+      renderWriteImages();
+    }
+
+    function renderWriteMyPetChips() {
+      const wrap = document.getElementById('write-my-pets-wrap');
+      const listEl = document.getElementById('write-my-pets-list');
+      const clearBtn = document.getElementById('clear-pet-tag-btn');
+      if (!currentUser || !Array.isArray(currentUser.pets) || !currentUser.pets.length) {
         wrap.classList.add('hidden');
         return;
       }
-
       wrap.classList.remove('hidden');
-      if (clearBtn) clearBtn.classList.toggle('hidden', !selectedWritePetName);
+      clearBtn.classList.toggle('hidden', !selectedWritePetName);
 
-      list.innerHTML = pets.map(pet => {
-        const isSelected = selectedWritePetName === pet.name;
+      listEl.innerHTML = currentUser.pets.map(pet => {
+        const active = selectedWritePetName === pet.name;
         const icon = pet.species === '고양이' ? '🐱' : '🐶';
         return `
-          <button type="button" onclick="selectWritePetTag('${pet.name.replace(/'/g, "\\'")}', '${pet.species}')" class="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full border transition ${isSelected ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-stone-700 border-amber-200 hover:border-amber-400'}">
+          <button type="button" onclick="selectWritePetTag('${pet.name.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition ${active ? 'bg-amber-500 text-white border-amber-500 shadow-2xs' : 'bg-white text-stone-700 border-amber-200 hover:border-amber-400'}">
             <span>${icon}</span>
             <span>${pet.name}</span>
           </button>
@@ -2040,191 +2174,130 @@
       }).join('');
     }
 
-    function selectWritePetTag(petName, species = '') {
-      if (!petName || selectedWritePetName === petName) {
-        selectedWritePetName = '';
-      } else {
-        selectedWritePetName = petName;
-        if (species === '강아지' || species === '고양이') {
-          document.getElementById('post-pet').value = species;
+    function selectWritePetTag(petName, opts = {}) {
+      selectedWritePetName = (selectedWritePetName === petName && !opts.keepPetAndCat) ? '' : petName;
+      if (selectedWritePetName && currentUser && Array.isArray(currentUser.pets)) {
+        const matchedPet = currentUser.pets.find(p => p.name === selectedWritePetName);
+        if (matchedPet && !opts.keepPetAndCat) {
+          document.getElementById('post-pet').value = matchedPet.species;
         }
       }
-      renderWriteMyPets();
-      saveWriteDraft();
-    }
-
-    function hasMeaningfulDraft() {
-      if (!writeDraft) return false;
-      return Boolean(
-        (writeDraft.title && writeDraft.title.trim()) ||
-        (writeDraft.content && writeDraft.content.trim()) ||
-        (Array.isArray(writeDraft.images) && writeDraft.images.length > 0) ||
-        Boolean(writeDraft.petName)
-      );
-    }
-
-    function updateDraftIndicator() {
-      const hasDraft = hasMeaningfulDraft();
-      const fabDot = document.getElementById('fab-draft-dot');
-      const savedBadge = document.getElementById('draft-saved-badge');
-      if (fabDot) fabDot.classList.toggle('hidden', !hasDraft);
-      if (savedBadge) savedBadge.classList.toggle('hidden', !hasDraft);
-    }
-
-    function saveWriteDraft() {
-      if (!currentUser) return;
-      const title = document.getElementById('post-title').value;
-      const content = document.getElementById('post-content').value;
-      if (!title.trim() && !content.trim() && !uploadedImages.length && !selectedWritePetName) {
-        writeDraft = null;
-        updateDraftIndicator();
-        return;
-      }
-      writeDraft = {
-        pet: document.getElementById('post-pet').value,
-        petName: selectedWritePetName,
-        category: document.getElementById('post-category').value,
-        region: document.getElementById('post-region').value,
-        shareStatus: document.getElementById('post-share-status').value,
-        title,
-        content,
-        images: [...uploadedImages]
-      };
-      updateDraftIndicator();
-    }
-
-    function resetWriteFormFields() {
-      selectedWritePetName = '';
-      uploadedImages = [];
-      document.getElementById('post-image').value = '';
-      document.getElementById('post-title').value = '';
-      document.getElementById('post-content').value = '';
-      document.getElementById('post-pet').value = '강아지';
-      document.getElementById('post-category').value = currentCategory !== '전체' ? currentCategory : '자유게시판';
-      document.getElementById('post-region').value = (currentUser && currentUser.favoriteRegion) || '전체';
-      document.getElementById('post-share-status').value = '나눔중';
-      onWriteCategoryChange();
-      renderWriteImageList();
-      renderWriteMyPets();
-    }
-
-    function applyDraftToWriteForm() {
-      if (!writeDraft) return;
-      document.getElementById('post-pet').value = writeDraft.pet || '강아지';
-      selectedWritePetName = writeDraft.petName || '';
-      document.getElementById('post-category').value = writeDraft.category || '자유게시판';
-      document.getElementById('post-region').value = writeDraft.region || ((currentUser && currentUser.favoriteRegion) || '전체');
-      document.getElementById('post-share-status').value = writeDraft.shareStatus || '나눔중';
-      document.getElementById('post-title').value = writeDraft.title || '';
-      document.getElementById('post-content').value = writeDraft.content || '';
-      uploadedImages = Array.isArray(writeDraft.images) ? [...writeDraft.images] : [];
-      document.getElementById('post-image').value = '';
-      onWriteCategoryChange();
-      renderWriteImageList();
-      renderWriteMyPets();
-      document.getElementById('draft-restore-banner').classList.add('hidden');
-      updateDraftIndicator();
-    }
-
-    function discardDraftAndReset() {
-      writeDraft = null;
-      updateDraftIndicator();
-      document.getElementById('draft-restore-banner').classList.add('hidden');
-      resetWriteFormFields();
+      renderWriteMyPetChips();
+      if (!opts.skipDraftSave) saveWriteDraft();
     }
 
     function openWriteModal() {
-      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
-      const banner = document.getElementById('draft-restore-banner');
-      if (hasMeaningfulDraft()) {
-        resetWriteFormFields();
-        banner.classList.remove('hidden');
+      if (!currentUser) { alert('글쓰기는 로그인 후 이용할 수 있어요.'); openAuthModal('login'); return; }
+      const defaultCat = currentCategory === '전체' ? '자유게시판' : currentCategory;
+      const defaultPet = currentPet === '전체' ? '강아지' : currentPet;
+      const activeRegionFilter = document.getElementById('region-filter').value;
+      const defaultRegion = activeRegionFilter !== '전체'
+        ? activeRegionFilter
+        : (currentUser.favoriteRegion && currentUser.favoriteRegion !== '전체' ? currentUser.favoriteRegion : '전체');
+
+      document.getElementById('post-pet').value = defaultPet;
+      document.getElementById('post-category').value = defaultCat;
+      document.getElementById('post-region').value = defaultRegion;
+      document.getElementById('post-share-status').value = '나눔중';
+      document.getElementById('post-title').value = '';
+      document.getElementById('post-content').value = '';
+      document.getElementById('post-image').value = '';
+      uploadedImages = [];
+      selectedWritePetName = '';
+      onWriteCategoryChange();
+      renderWriteMyPetChips();
+      renderWriteImages();
+
+      const restoreBanner = document.getElementById('draft-restore-banner');
+      if (hasDraftContent(writeDraft)) {
+        restoreBanner.classList.remove('hidden');
       } else {
-        banner.classList.add('hidden');
-        resetWriteFormFields();
+        restoreBanner.classList.add('hidden');
       }
-      updateDraftIndicator();
+      updateDraftIndicators();
       document.getElementById('write-modal').classList.remove('hidden');
     }
 
     function closeWriteModal() {
       saveWriteDraft();
       document.getElementById('write-modal').classList.add('hidden');
+      document.getElementById('post-image').value = '';
+      uploadedImages = [];
+      selectedWritePetName = '';
+      renderWriteImages();
+      updateDraftIndicators();
     }
 
-    function renderWriteImageList() {
-      const list = document.getElementById('write-image-list');
+    function renderWriteImages() {
       const countEl = document.getElementById('uploaded-image-count');
-      if (countEl) countEl.textContent = uploadedImages.length;
+      const listEl = document.getElementById('write-image-list');
+      countEl.textContent = uploadedImages.length;
 
       if (!uploadedImages.length) {
-        list.innerHTML = '';
-        list.classList.add('hidden');
+        listEl.innerHTML = '';
+        listEl.classList.add('hidden');
         return;
       }
 
-      list.classList.remove('hidden');
-      list.innerHTML = uploadedImages.map((src, idx) => `
-        <div class="relative aspect-square rounded-xl overflow-hidden border border-stone-200 bg-stone-100 group">
-          <img src="${src}" class="w-full h-full object-cover" />
-          <span class="absolute top-1.5 left-1.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-black/65 text-white">${idx + 1}</span>
-          <button type="button" onclick="removeWriteImage(${idx})" title="삭제" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center transition">✕</button>
-          <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1">
-            <button type="button" onclick="moveWriteImage(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-black/65 disabled:opacity-30 text-white text-[10px] font-bold">◀</button>
-            <button type="button" onclick="moveWriteImage(${idx}, 1)" ${idx === uploadedImages.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-black/65 disabled:opacity-30 text-white text-[10px] font-bold">▶</button>
+      listEl.classList.remove('hidden');
+      listEl.innerHTML = uploadedImages.map((src, idx) => `
+        <div class="relative group aspect-square rounded-xl overflow-hidden border border-stone-200 bg-stone-100">
+          <img src="${src}" alt="미리보기 ${idx + 1}" class="w-full h-full object-cover" />
+          <span class="absolute top-1 left-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/65 text-white">${idx + 1}</span>
+          <button type="button" onclick="removeWriteImage(${idx})" aria-label="사진 삭제" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center transition">✕</button>
+          <div class="absolute bottom-1 left-1 right-1 flex items-center justify-between gap-1 pointer-events-none">
+            ${idx > 0 ? `<button type="button" onclick="moveWriteImage(${idx}, -1)" class="pointer-events-auto text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/65 hover:bg-black/85 text-white">◀</button>` : `<span></span>`}
+            ${idx < uploadedImages.length - 1 ? `<button type="button" onclick="moveWriteImage(${idx}, 1)" class="pointer-events-auto text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/65 hover:bg-black/85 text-white">▶</button>` : `<span></span>`}
           </div>
         </div>
       `).join('');
     }
 
-    function moveWriteImage(idx, delta) {
-      const targetIdx = idx + delta;
-      if (targetIdx < 0 || targetIdx >= uploadedImages.length) return;
-      const temp = uploadedImages[idx];
-      uploadedImages[idx] = uploadedImages[targetIdx];
-      uploadedImages[targetIdx] = temp;
-      renderWriteImageList();
+    function removeWriteImage(index) {
+      uploadedImages.splice(index, 1);
+      renderWriteImages();
       saveWriteDraft();
     }
 
-    function removeWriteImage(idx) {
-      uploadedImages.splice(idx, 1);
-      renderWriteImageList();
+    function moveWriteImage(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= uploadedImages.length) return;
+      const temp = uploadedImages[index];
+      uploadedImages[index] = uploadedImages[target];
+      uploadedImages[target] = temp;
+      renderWriteImages();
       saveWriteDraft();
     }
 
-    function handleWriteImages(e) {
-      const files = Array.from(e.target.files || []);
+    function handleWriteImages(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
       if (!files.length) return;
 
-      const availableSlots = 10 - uploadedImages.length;
-      if (availableSlots <= 0) {
+      const remain = 10 - uploadedImages.length;
+      if (remain <= 0) {
         alert('사진은 최대 10장까지 첨부할 수 있어요.');
-        e.target.value = '';
         return;
       }
 
-      const selectedFiles = files.slice(0, availableSlots);
-      if (files.length > availableSlots) {
-        alert(`최대 10장까지만 첨부되어 ${selectedFiles.length}장만 추가되었어요.`);
+      const selectedFiles = files.slice(0, remain);
+      if (files.length > remain) {
+        alert(`사진은 최대 10장까지 첨부 가능해 ${remain}장만 추가했어요.`);
       }
 
-      let remaining = selectedFiles.length;
       selectedFiles.forEach(file => {
         resizeImageToDataUrl(file, 900, dataUrl => {
-          uploadedImages.push(dataUrl);
-          remaining -= 1;
-          if (remaining === 0) {
-            renderWriteImageList();
+          if (uploadedImages.length < 10) {
+            uploadedImages.push(dataUrl);
+            renderWriteImages();
             saveWriteDraft();
-            e.target.value = '';
           }
         });
       });
     }
 
     function openPreviewModal() {
-      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
+      if (!currentUser) { alert('로그인이 필요합니다.'); return; }
       const pet = document.getElementById('post-pet').value;
       const category = document.getElementById('post-category').value;
       const region = document.getElementById('post-region').value;
@@ -2232,14 +2305,13 @@
       const title = document.getElementById('post-title').value.trim() || '(제목 미입력)';
       const content = document.getElementById('post-content').value.trim() || '(내용 미입력)';
 
-      document.getElementById('preview-pet').textContent = getPetBadge(pet);
-
-      const petNameBadge = document.getElementById('preview-pet-name-badge');
+      document.getElementById('preview-pet').textContent = pet;
+      const petBadge = document.getElementById('preview-pet-name-badge');
       if (selectedWritePetName) {
-        petNameBadge.textContent = `🐾 ${selectedWritePetName}`;
-        petNameBadge.classList.remove('hidden');
+        petBadge.textContent = `🐾 ${selectedWritePetName}`;
+        petBadge.classList.remove('hidden');
       } else {
-        petNameBadge.classList.add('hidden');
+        petBadge.classList.add('hidden');
       }
 
       document.getElementById('preview-category').textContent = category;
@@ -2250,24 +2322,25 @@
         const isDone = shareStatus === '나눔완료';
         shareBadge.textContent = shareStatus;
         shareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}`;
+        shareBadge.classList.remove('hidden');
       } else {
         shareBadge.classList.add('hidden');
       }
 
       document.getElementById('preview-title').textContent = title;
-      document.getElementById('preview-meta').innerHTML = `${renderAuthorInline(currentUser.nickname, currentUser.avatar, 'w-5 h-5 text-[11px]')}<span>· 방금 전 (등록 예정)</span>`;
+      document.getElementById('preview-meta').innerHTML = `${renderAuthorInline(currentUser.nickname, currentUser.avatar, 'w-5 h-5 text-[11px]')}<span>· 방금 전 (미리보기)</span>`;
       document.getElementById('preview-content').textContent = content;
 
-      const pw = document.getElementById('preview-images-wrap');
+      const imgsWrap = document.getElementById('preview-images-wrap');
       if (uploadedImages.length) {
-        pw.innerHTML = uploadedImages.map((src, idx) => `
+        imgsWrap.innerHTML = uploadedImages.map((src, i) => `
           <div class="relative">
-            <img src="${src}" class="w-full max-h-80 object-cover rounded-xl border border-stone-100" />
-            ${uploadedImages.length > 1 ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/55 text-white">${idx + 1} / ${uploadedImages.length}</span>` : ''}
+            <img src="${src}" alt="미리보기 사진 ${i + 1}" class="w-full max-h-72 object-cover rounded-xl" />
+            ${uploadedImages.length > 1 ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/60 text-white">${i + 1} / ${uploadedImages.length}</span>` : ''}
           </div>
         `).join('');
       } else {
-        pw.innerHTML = '';
+        imgsWrap.innerHTML = '';
       }
 
       document.getElementById('preview-modal').classList.remove('hidden');
@@ -2283,19 +2356,21 @@
     }
 
     function addPost() {
-      if (!currentUser) { alert('로그인 후 작성 가능합니다.'); openAuthModal('login'); return; }
-      const title = document.getElementById('post-title').value.trim(), content = document.getElementById('post-content').value.trim();
+      if (!currentUser) { alert('로그인이 필요합니다.'); return; }
+      const pet = document.getElementById('post-pet').value;
       const category = document.getElementById('post-category').value;
       const region = document.getElementById('post-region').value;
       const shareStatus = category === '중고·나눔' ? document.getElementById('post-share-status').value : undefined;
-      if (!title || !content) return alert('제목과 내용을 모두 입력해주세요.');
+      const title = document.getElementById('post-title').value.trim();
+      const content = document.getElementById('post-content').value.trim();
+      if (!title || !content) { alert('제목과 내용을 모두 입력해 주세요!'); return; }
       posts.unshift({
         id: Date.now(),
-        pet: document.getElementById('post-pet').value,
-        petName: selectedWritePetName,
+        pet,
+        petName: selectedWritePetName || '',
         category,
         region,
-        ...(shareStatus ? { shareStatus } : {}),
+        shareStatus,
         title,
         content,
         author: currentUser.nickname,
@@ -2305,16 +2380,21 @@
         images: [...uploadedImages],
         comments: []
       });
-      writeDraft = null;
-      updateDraftIndicator();
-      document.getElementById('write-modal').classList.add('hidden');
+      clearWriteDraft();
       currentPage = 1;
+      document.getElementById('write-modal').classList.add('hidden');
+      document.getElementById('post-image').value = '';
+      uploadedImages = [];
+      selectedWritePetName = '';
+      renderWriteImages();
       renderPosts();
     }
 
     renderAuthArea();
     renderOnboardingBanner();
+    renderNoticeBanner();
     renderPosts();
+    initSupabaseAuthListener();
   </script>
 </body>
 </html>
