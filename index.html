@@ -652,6 +652,19 @@
     const STORAGE_BUCKET = 'pet-images';
     const ADMIN_EMAILS = ['meongnyang.town@gmail.com'];
 
+    const RESTRICTED_NICKNAME_KEYWORDS = [
+      '운영자', '관리자', '운영진', '부운영자', '스태프', '마스터', '어드민',
+      '고객센터', '고객지원', 'cs', '공식', '공식계정', '시스템', '알림', '봇',
+      'admin', 'moderator', 'mod', 'staff', 'official', 'system', 'bot'
+    ];
+
+    function findRestrictedNicknameKeyword(nickname, allowAdminOverride = false) {
+      if (allowAdminOverride) return '';
+      const normalized = String(nickname || '').replace(/\s+/g, '').toLowerCase();
+      if (!normalized) return '';
+      return RESTRICTED_NICKNAME_KEYWORDS.find(kw => normalized.includes(kw.replace(/\s+/g, '').toLowerCase())) || '';
+    }
+
     function toKoreanErrorMessage(error, context = 'general') {
       const rawMessage = typeof error === 'string'
         ? error
@@ -2079,6 +2092,11 @@
         alert('닉네임은 2자 이상 12자 이하로 입력해 주세요.');
         return;
       }
+      const isVerifiedAdminUser = Boolean(currentUser.sessionVerified && isAdminEmail(currentUser.email));
+      if (findRestrictedNicknameKeyword(nextNick, isVerifiedAdminUser)) {
+        alert('운영자, 관리자, 고객센터, 공식 등 운영/시스템 관련 닉네임은 사용할 수 없어요.');
+        return;
+      }
 
       const prevNick = currentUser.nickname;
       const nextAvatar = draftAvatarBase64 ? await uploadSingleImageToStorage(draftAvatarBase64, 'avatars') : '';
@@ -2403,6 +2421,10 @@
       if (authMode === 'signup') {
         if (!nickInput || nickInput.length < 2) {
           alert('집사 닉네임을 2자 이상 입력해 주세요.');
+          return;
+        }
+        if (findRestrictedNicknameKeyword(nickInput, isAdminEmail(email))) {
+          alert('운영자, 관리자, 고객센터, 공식 등 운영/시스템 관련 닉네임은 사용할 수 없어요.');
           return;
         }
         try {
