@@ -433,6 +433,7 @@
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
           <button id="detail-share-toggle-btn" type="button" onclick="toggleCurrentShareStatus()" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"></button>
+          <button type="button" onclick="shareCurrentPost()" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-amber-50 hover:border-amber-300 text-stone-700 transition">🔗 공유</button>
           <button id="detail-delete-btn" onclick="deleteCurrentPost()" class="hidden text-xs font-semibold text-rose-500 px-2 py-1 rounded hover:bg-rose-50">삭제</button>
           <button onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
         </div>
@@ -528,6 +529,7 @@
         <span class="text-xs font-bold text-emerald-800">🎁 나눔·거래 상태</span>
         <select id="post-share-status" onchange="saveWriteDraft()" class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1 text-xs font-bold text-stone-700">
           <option value="나눔중">나눔중</option>
+          <option value="예약중">예약중</option>
           <option value="나눔완료">나눔완료</option>
         </select>
       </div>
@@ -900,7 +902,10 @@
 
         posts = (postRows || []).map(r => mapDbPostRow(r, commentsByPost[Number(r.id)] || []));
         renderPosts();
-        if (currentPostId && posts.some(p => p.id === currentPostId)) {
+        const urlPostId = Number(new URLSearchParams(window.location.search).get('post') || 0);
+        if (!currentPostId && urlPostId && posts.some(p => p.id === urlPostId)) {
+          openDetailModal(urlPostId);
+        } else if (currentPostId && posts.some(p => p.id === currentPostId)) {
           openDetailModal(currentPostId);
         }
       } catch (err) {
@@ -1113,11 +1118,16 @@
       return messageThreads.reduce((sum, t) => sum + (t.unreadCount || 0), 0);
     }
 
+    function getShareBadgeStyle(status) {
+      if (status === '나눔완료') return 'bg-stone-200 text-stone-600';
+      if (status === '예약중') return 'bg-amber-100 text-amber-800';
+      return 'bg-emerald-50 text-emerald-700';
+    }
+
     function getShareBadgeHtml(post) {
       if (!post || post.category !== '중고·나눔') return '';
       const status = post.shareStatus || '나눔중';
-      const isDone = status === '나눔완료';
-      return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}">${status}</span>`;
+      return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${getShareBadgeStyle(status)}">${status}</span>`;
     }
 
     function getPetNameTagHtml(petName) {
@@ -2352,14 +2362,14 @@
       const shareMsgTip = document.getElementById('detail-share-message-tip');
       if (post.category === '중고·나눔') {
         const status = post.shareStatus || '나눔중';
-        const isDone = status === '나눔완료';
         shareBadge.textContent = status;
-        shareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}`;
+        shareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${getShareBadgeStyle(status)}`;
         shareBadge.classList.remove('hidden');
         if (shareMsgTip) shareMsgTip.classList.remove('hidden');
 
         if (currentUser && currentUser.nickname === post.author) {
-          shareToggleBtn.textContent = isDone ? '나눔중으로 변경' : '나눔완료 처리';
+          const nextLabel = status === '나눔중' ? '예약중으로 변경' : (status === '예약중' ? '나눔완료 처리' : '나눔중으로 변경');
+          shareToggleBtn.textContent = nextLabel;
           shareToggleBtn.classList.remove('hidden');
         } else {
           shareToggleBtn.classList.add('hidden');
@@ -2415,10 +2425,35 @@
       const post = posts.find(p => p.id === currentPostId);
       if (!post || post.category !== '중고·나눔') return;
       if (!currentUser || currentUser.nickname !== post.author) return;
-      post.shareStatus = (post.shareStatus === '나눔완료') ? '나눔중' : '나눔완료';
+      const cur = post.shareStatus || '나눔중';
+      post.shareStatus = cur === '나눔중' ? '예약중' : (cur === '예약중' ? '나눔완료' : '나눔중');
       openDetailModal(post.id);
       renderPosts();
       await supabaseClient.from('posts').update({ share_status: post.shareStatus }).eq('id', post.id);
+    }
+
+    async function shareCurrentPost() {
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post) return;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?post=${post.id}`;
+      const shareTitle = `[멍냥동네] ${post.title}`;
+      const shareText = `${post.title} - ${post.author}님의 글`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        alert('게시글 링크가 복사되었어요! 카카오톡이나 채팅창에 붙여넣어 공유해 보세요 🐾');
+      } catch (e) {
+        prompt('아래 링크를 복사해 공유해 주세요:', shareUrl);
+      }
     }
 
     function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); currentPostId = null; }
@@ -2736,9 +2771,8 @@
 
       const shareBadge = document.getElementById('preview-share-badge');
       if (category === '중고·나눔') {
-        const isDone = shareStatus === '나눔완료';
         shareBadge.textContent = shareStatus;
-        shareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isDone ? 'bg-stone-200 text-stone-600' : 'bg-emerald-50 text-emerald-700'}`;
+        shareBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${getShareBadgeStyle(shareStatus)}`;
         shareBadge.classList.remove('hidden');
       } else {
         shareBadge.classList.add('hidden');
