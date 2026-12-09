@@ -274,6 +274,68 @@
     </div>
   </div>
 
+  <!-- 알림센터 모달 (앱 확장 대비 구조) -->
+  <div id="notification-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[82vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-amber-50/70">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🔔</span>
+          <h2 class="font-extrabold text-base text-stone-900">알림센터</h2>
+          <span id="notif-unread-pill" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500 text-white"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-amber-700 hover:underline">모두 읽음</button>
+          <button type="button" onclick="closeNotificationModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-1.5">✕</button>
+        </div>
+      </div>
+      <div id="notification-list" class="flex-1 overflow-y-auto divide-y divide-stone-100"></div>
+      <div class="px-4 py-2.5 bg-stone-50 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-400">
+        <span>새 댓글·공감·운영자 안내가 실시간 기록돼요</span>
+        <button type="button" onclick="clearReadNotifications()" class="font-semibold text-stone-500 hover:text-rose-500">읽은 알림 정리</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 게시글·댓글 신고 모달 -->
+  <div id="report-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center text-base">🚨</span>
+          <div>
+            <h2 class="font-extrabold text-base text-stone-900">게시글·댓글 신고하기</h2>
+            <p class="text-[11px] text-stone-400">운영자 고객센터 1:1 쪽지로 즉시 접수됩니다</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeReportModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
+      </div>
+
+      <div id="report-target-preview" class="bg-stone-50 border border-stone-200/80 rounded-xl p-3 text-xs text-stone-700 mb-3"></div>
+
+      <form onsubmit="submitReport(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1.5">신고 사유 선택</label>
+          <div class="grid grid-cols-2 gap-1.5" id="report-reason-group">
+            <button type="button" data-reason="스팸·상업적 광고" onclick="selectReportReason('스팸·상업적 광고')" class="report-reason-btn py-2 px-2 rounded-xl text-xs font-bold border border-rose-400 bg-rose-50 text-rose-800 transition">📢 스팸·상업적 광고</button>
+            <button type="button" data-reason="욕설·비방·혐오" onclick="selectReportReason('욕설·비방·혐오')" class="report-reason-btn py-2 px-2 rounded-xl text-xs font-bold border border-stone-200 bg-white text-stone-600 hover:border-rose-300 transition">💢 욕설·비방·혐오</button>
+            <button type="button" data-reason="부적절·허위 정보" onclick="selectReportReason('부적절·허위 정보')" class="report-reason-btn py-2 px-2 rounded-xl text-xs font-bold border border-stone-200 bg-white text-stone-600 hover:border-rose-300 transition">⚠️ 부적절·허위 정보</button>
+            <button type="button" data-reason="기타 사유" onclick="selectReportReason('기타 사유')" class="report-reason-btn py-2 px-2 rounded-xl text-xs font-bold border border-stone-200 bg-white text-stone-600 hover:border-rose-300 transition">📝 기타 사유</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="report-detail-input" class="block text-xs font-bold text-stone-700 mb-1.5">추가 설명 (선택)</label>
+          <textarea id="report-detail-input" rows="3" placeholder="운영자가 빠르게 확인할 수 있도록 상세 내용을 적어주세요." class="w-full border border-stone-300 rounded-xl p-2.5 text-xs leading-relaxed focus:outline-none focus:border-rose-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
+          <button type="button" onclick="closeReportModal()" class="px-3.5 py-2 text-xs font-semibold text-stone-500 hover:text-stone-800">취소</button>
+          <button type="submit" class="px-4 py-2 text-xs font-bold rounded-xl bg-rose-500 hover:bg-rose-600 text-white shadow-xs">신고 접수하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 1:1 쪽지함 모달 -->
   <div id="message-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-40">
     <div class="bg-white rounded-2xl w-full max-w-2xl h-[82vh] max-h-[620px] flex flex-col overflow-hidden shadow-xl">
@@ -431,11 +493,13 @@
           <span id="detail-region" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700"></span>
           <span id="detail-share-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
         </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
+        <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0 flex-wrap justify-end">
           <button id="detail-share-toggle-btn" type="button" onclick="toggleCurrentShareStatus()" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"></button>
-          <button type="button" onclick="shareCurrentPost()" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-amber-50 hover:border-amber-300 text-stone-700 transition">🔗 공유</button>
+          <button type="button" onclick="shareCurrentPost()" class="text-xs font-bold px-2 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-amber-50 hover:border-amber-300 text-stone-700 transition">🔗 공유</button>
+          <button id="detail-edit-btn" type="button" onclick="openEditPostModal()" class="hidden text-xs font-bold px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 transition">✏️ 수정</button>
+          <button id="detail-report-btn" type="button" onclick="openReportModal('post', currentPostId)" class="hidden text-xs font-semibold px-2 py-1 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 transition">🚨 신고</button>
           <button id="detail-delete-btn" onclick="deleteCurrentPost()" class="hidden text-xs font-semibold text-rose-500 px-2 py-1 rounded hover:bg-rose-50">삭제</button>
-          <button onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
+          <button onclick="closeDetailModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-1.5">✕</button>
         </div>
       </div>
       <h2 id="detail-title" class="text-xl font-bold text-stone-900 mb-2"></h2>
@@ -474,7 +538,7 @@
     <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-xl">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
-          <h2 class="text-lg font-bold">새 글 작성하기</h2>
+          <h2 id="write-modal-heading" class="text-lg font-bold">새 글 작성하기</h2>
           <span id="draft-saved-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">임시저장됨</span>
         </div>
         <button type="button" onclick="closeWriteModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
@@ -547,7 +611,7 @@
         <button type="button" onclick="openPreviewModal()" class="px-3.5 py-2 text-xs font-bold rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 transition">👁️ 미리보기</button>
         <div class="flex items-center gap-2">
           <button type="button" onclick="closeWriteModal()" class="px-4 py-2 text-sm text-stone-500 hover:text-stone-800">닫기</button>
-          <button type="button" onclick="addPost()" class="px-4 py-2 text-sm bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl">등록하기</button>
+          <button id="write-submit-btn" type="button" onclick="addPost()" class="px-4 py-2 text-sm bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl">등록하기</button>
         </div>
       </div>
     </div>
@@ -573,12 +637,13 @@
       <div id="preview-images-wrap" class="space-y-3 mb-5"></div>
       <div class="flex items-center justify-between pt-3 border-t border-stone-100">
         <button type="button" onclick="closePreviewModal()" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700">← 계속 수정하기</button>
-        <button type="button" onclick="publishFromPreview()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">이대로 등록하기</button>
+        <button id="preview-submit-btn" type="button" onclick="publishFromPreview()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">이대로 등록하기</button>
       </div>
     </div>
   </div>
 <script>
-    let currentPostId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '', activeThreadId = null, selectedWritePetName = '', writeDraft = null, contestSortMode = 'popular', selectedSupportType = '건의·아이디어';
+    let currentPostId = null, editingPostId = null, editingCommentId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '', activeThreadId = null, selectedWritePetName = '', writeDraft = null, contestSortMode = 'popular', selectedSupportType = '건의·아이디어';
+    let notifications = [], reportContext = null, selectedReportReason = '스팸·상업적 광고';
     let pendingResetEmail = '', pendingResetCode = '';
     const likedPostIds = new Set();
     const registeredAccounts = [];
@@ -1059,6 +1124,7 @@
         await saveProfileToDB(currentUser);
       }
 
+      loadNotificationsForUser();
       await loadThreadsFromDB();
       closeAuthModal();
       renderAuthArea();
@@ -1363,10 +1429,18 @@
       const badgeHtml = unread > 0
         ? `<span class="min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none shrink-0">${unread}</span>`
         : '';
+      const unreadNotif = getUnreadNotificationCount();
+      const notifBadgeHtml = unreadNotif > 0
+        ? `<span class="min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none shrink-0">${unreadNotif}</span>`
+        : '';
       const setupDotHtml = currentUser.needsProfileSetup
         ? `<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0" title="프로필 설정 안내"></span>`
         : '';
       area.innerHTML = `
+        <button type="button" onclick="openNotificationModal()" aria-label="알림센터" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-stone-700 bg-white hover:bg-amber-50 border border-stone-200 hover:border-amber-300 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
+          <span>🔔</span>
+          ${notifBadgeHtml}
+        </button>
         <button type="button" onclick="openMessageModal()" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-stone-700 bg-white hover:bg-amber-50 border border-stone-200 hover:border-amber-300 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
           <span>💌</span>
           <span class="hidden xs:inline sm:inline">쪽지함</span>
@@ -1379,6 +1453,231 @@
         </button>
         <button type="button" onclick="logout()" class="text-[11px] sm:text-xs text-stone-500 hover:text-stone-900 px-1.5 py-1 whitespace-nowrap shrink-0">로그아웃</button>
       `;
+    }
+
+    function getNotifStorageKey() {
+      return currentUser && currentUser.email ? `meongnyang_notifs_${currentUser.email.toLowerCase()}` : '';
+    }
+
+    function loadNotificationsForUser() {
+      const key = getNotifStorageKey();
+      if (!key) {
+        notifications = [];
+        return;
+      }
+      try {
+        const raw = localStorage.getItem(key);
+        notifications = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(notifications)) notifications = [];
+      } catch (e) {
+        notifications = [];
+      }
+    }
+
+    function persistNotifications() {
+      const key = getNotifStorageKey();
+      if (!key) return;
+      try {
+        localStorage.setItem(key, JSON.stringify(notifications.slice(0, 50)));
+      } catch (e) {}
+    }
+
+    function getUnreadNotificationCount() {
+      if (!currentUser) return 0;
+      return notifications.filter(n => !n.read).length;
+    }
+
+    function pushNotification({ type = 'info', title, body, postId = null }) {
+      if (!currentUser) return;
+      notifications.unshift({
+        id: 'n-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type,
+        title,
+        body,
+        postId,
+        read: false,
+        time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+      });
+      persistNotifications();
+      renderAuthArea();
+    }
+
+    function openNotificationModal() {
+      if (!currentUser) {
+        alert('알림센터는 로그인 후 이용할 수 있어요.');
+        openAuthModal('login');
+        return;
+      }
+      renderNotificationModal();
+      document.getElementById('notification-modal').classList.remove('hidden');
+    }
+
+    function closeNotificationModal() {
+      document.getElementById('notification-modal').classList.add('hidden');
+      renderAuthArea();
+    }
+
+    function renderNotificationModal() {
+      const unread = getUnreadNotificationCount();
+      const pill = document.getElementById('notif-unread-pill');
+      if (unread > 0) {
+        pill.textContent = `새 알림 ${unread}`;
+        pill.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
+      }
+
+      const listEl = document.getElementById('notification-list');
+      if (!notifications.length) {
+        listEl.innerHTML = `<div class="p-10 text-center text-xs text-stone-400">아직 도착한 알림이 없어요 🐾<br/>내 글에 댓글·공감이 달리거나 신고·문의 처리가 되면 알려드릴게요!</div>`;
+        return;
+      }
+
+      const iconMap = { comment: '💬', like: '❤️', report: '🚨', support: '📮', info: '🔔' };
+      listEl.innerHTML = notifications.map(n => `
+        <div onclick="handleNotificationClick('${n.id}')" class="p-3.5 cursor-pointer transition flex items-start gap-2.5 ${n.read ? 'bg-white hover:bg-stone-50' : 'bg-amber-50/80 hover:bg-amber-100/60'}">
+          <span class="w-8 h-8 rounded-xl ${n.read ? 'bg-stone-100' : 'bg-amber-100'} flex items-center justify-center text-sm shrink-0 mt-0.5">${iconMap[n.type] || '🔔'}</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-extrabold text-stone-900 truncate">${n.title}</p>
+              <span class="text-[10px] text-stone-400 shrink-0">${n.time}</span>
+            </div>
+            <p class="text-xs text-stone-600 line-clamp-2 mt-0.5">${n.body}</p>
+          </div>
+          ${!n.read ? `<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0 mt-2"></span>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function handleNotificationClick(notifId) {
+      const item = notifications.find(n => n.id === notifId);
+      if (!item) return;
+      item.read = true;
+      persistNotifications();
+      renderAuthArea();
+      renderNotificationModal();
+      if (item.postId && posts.some(p => p.id === item.postId)) {
+        closeNotificationModal();
+        openDetailModal(item.postId);
+      }
+    }
+
+    function markAllNotificationsRead() {
+      notifications.forEach(n => { n.read = true; });
+      persistNotifications();
+      renderAuthArea();
+      renderNotificationModal();
+    }
+
+    function clearReadNotifications() {
+      notifications = notifications.filter(n => !n.read);
+      persistNotifications();
+      renderAuthArea();
+      renderNotificationModal();
+    }
+
+    function openReportModal(targetType, targetId) {
+      if (!currentUser) {
+        alert('신고 기능은 로그인 후 이용할 수 있어요.');
+        openAuthModal('login');
+        return;
+      }
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post) return;
+
+      if (targetType === 'post') {
+        reportContext = {
+          targetType: 'post',
+          postId: post.id,
+          postTitle: post.title,
+          targetAuthor: post.author,
+          snippet: post.content.slice(0, 80)
+        };
+        document.getElementById('report-target-preview').innerHTML = `
+          <p class="text-[11px] font-bold text-rose-600 mb-0.5">신고 대상 게시글</p>
+          <p class="font-bold text-stone-900 truncate">${post.title}</p>
+          <p class="text-[11px] text-stone-500 mt-0.5">작성자: ${post.author}</p>
+        `;
+      } else {
+        const comment = (post.comments || []).find(c => c.id === targetId);
+        if (!comment) return;
+        reportContext = {
+          targetType: 'comment',
+          postId: post.id,
+          postTitle: post.title,
+          commentId: comment.id,
+          targetAuthor: comment.author,
+          snippet: comment.text
+        };
+        document.getElementById('report-target-preview').innerHTML = `
+          <p class="text-[11px] font-bold text-rose-600 mb-0.5">신고 대상 댓글 (원글: ${post.title})</p>
+          <p class="text-stone-800 mt-0.5">"${comment.text}"</p>
+          <p class="text-[11px] text-stone-500 mt-0.5">작성자: ${comment.author}</p>
+        `;
+      }
+
+      selectReportReason('스팸·상업적 광고');
+      document.getElementById('report-detail-input').value = '';
+      document.getElementById('report-modal').classList.remove('hidden');
+    }
+
+    function closeReportModal() {
+      document.getElementById('report-modal').classList.add('hidden');
+      reportContext = null;
+    }
+
+    function selectReportReason(reason) {
+      selectedReportReason = reason;
+      document.querySelectorAll('.report-reason-btn').forEach(btn => {
+        const active = btn.dataset.reason === reason;
+        btn.className = active
+          ? 'report-reason-btn py-2 px-2 rounded-xl text-xs font-bold border border-rose-400 bg-rose-50 text-rose-800 transition'
+          : 'report-reason-btn py-2 px-2 rounded-xl text-xs font-bold border border-stone-200 bg-white text-stone-600 hover:border-rose-300 transition';
+      });
+    }
+
+    async function submitReport(event) {
+      event.preventDefault();
+      if (!currentUser || !reportContext) return;
+      const extra = (document.getElementById('report-detail-input').value || '').trim();
+      const thread = await ensureAdminThread();
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      const targetLabel = reportContext.targetType === 'post'
+        ? `게시글 「${reportContext.postTitle}」`
+        : `댓글 「${reportContext.snippet}」 (원글: ${reportContext.postTitle})`;
+
+      const reportText = `[🚨 신고 접수 · ${selectedReportReason}]
+• 대상: ${targetLabel}
+• 대상 작성자: ${reportContext.targetAuthor}${extra ? `
+• 상세 사유: ${extra}` : ''}`;
+
+      thread.messages.push({
+        id: 'm-rep-' + Date.now(),
+        sender: currentUser.nickname,
+        senderAvatar: currentUser.avatar || '',
+        text: reportText,
+        time: nowTime
+      });
+      thread.postCategory = '신고 접수';
+      thread.postTitle = `[🚨 신고] ${selectedReportReason} - ${reportContext.targetAuthor}`;
+      thread.unreadCount = 0;
+
+      const idx = messageThreads.indexOf(thread);
+      if (idx > 0) {
+        messageThreads.splice(idx, 1);
+        messageThreads.unshift(thread);
+      }
+      await saveThreadToDB(thread);
+
+      pushNotification({
+        type: 'report',
+        title: '신고가 정상 접수되었어요',
+        body: `${targetLabel}에 대한 신고(${selectedReportReason})가 운영자에게 전달되었습니다.`,
+        postId: reportContext.postId
+      });
+
+      closeReportModal();
+      alert('신고가 접수되었어요. 운영자가 확인 후 빠르게 조치할게요!');
     }
 
     function openSupportModal(defaultType = '건의·아이디어') {
@@ -2171,6 +2470,7 @@
       } catch (e) {}
       currentUser = null;
       messageThreads = [];
+      notifications = [];
       closeMyPageModal();
       closeMessageModal();
       closeSupportModal();
@@ -2415,8 +2715,14 @@
       }
 
       const verifiedAdmin = Boolean(currentUser && currentUser.sessionVerified && isAdminEmail(currentUser.email));
+      const isAuthor = Boolean(currentUser && (currentUser.nickname === post.author || (post.authorEmail && post.authorEmail === currentUser.email)));
+      const editBtn = document.getElementById('detail-edit-btn');
+      const reportBtn = document.getElementById('detail-report-btn');
       const delBtn = document.getElementById('detail-delete-btn');
-      delBtn.classList.toggle('hidden', !(currentUser && (verifiedAdmin || currentUser.nickname === post.author)));
+      if (editBtn) editBtn.classList.toggle('hidden', !isAuthor);
+      if (reportBtn) reportBtn.classList.toggle('hidden', !currentUser || isAuthor);
+      delBtn.classList.toggle('hidden', !(currentUser && (verifiedAdmin || isAuthor)));
+      editingCommentId = null;
       renderComments(post);
       document.getElementById('detail-modal').classList.remove('hidden');
     }
@@ -2466,12 +2772,21 @@
       }
       const post = posts.find(p => p.id === currentPostId);
       if (!post) return;
+      const isMyPost = currentUser.nickname === post.author || (post.authorEmail && post.authorEmail === currentUser.email);
       if (likedPostIds.has(post.id)) {
         likedPostIds.delete(post.id);
         post.likes = Math.max(0, post.likes - 1);
       } else {
         likedPostIds.add(post.id);
         post.likes += 1;
+        if (isMyPost) {
+          pushNotification({
+            type: 'like',
+            title: '내 글에 공감이 눌렸어요 ❤️',
+            body: `「${post.title}」 글의 공감이 ${post.likes}개가 되었어요.`,
+            postId: post.id
+          });
+        }
       }
       document.getElementById('detail-likes').textContent = post.likes;
       openDetailModal(post.id);
@@ -2479,18 +2794,82 @@
       await supabaseClient.from('posts').update({ likes: post.likes }).eq('id', post.id);
     }
 
+    function startEditComment(commentId) {
+      editingCommentId = commentId;
+      const post = posts.find(p => p.id === currentPostId);
+      if (post) renderComments(post);
+    }
+
+    function cancelEditComment() {
+      editingCommentId = null;
+      const post = posts.find(p => p.id === currentPostId);
+      if (post) renderComments(post);
+    }
+
+    async function saveEditedComment(commentId) {
+      if (!currentUser) return;
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post) return;
+      const comment = (post.comments || []).find(c => c.id === commentId);
+      if (!comment) return;
+      const input = document.getElementById(`edit-comment-input-${commentId}`);
+      const nextText = (input?.value || '').trim();
+      if (!nextText) {
+        alert('댓글 내용을 입력해 주세요.');
+        return;
+      }
+      comment.text = nextText;
+      if (!comment.time.includes('(수정됨)')) {
+        comment.time = `${comment.time} (수정됨)`;
+      }
+      editingCommentId = null;
+      renderComments(post);
+      renderPosts();
+      await supabaseClient.from('comments').update({ text: comment.text, time_label: comment.time }).eq('id', comment.id);
+    }
+
+    async function deleteComment(commentId) {
+      if (!currentUser) return;
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post) return;
+      const idx = (post.comments || []).findIndex(c => c.id === commentId);
+      if (idx === -1) return;
+      post.comments.splice(idx, 1);
+      if (editingCommentId === commentId) editingCommentId = null;
+      renderComments(post);
+      renderPosts();
+      await supabaseClient.from('comments').delete().eq('id', commentId);
+    }
+
     function renderComments(post) {
       document.getElementById('detail-comment-count').textContent = post.comments.length;
       const box = document.getElementById('comment-list');
-      box.innerHTML = post.comments.length ? post.comments.map(c => `
+      const verifiedAdmin = Boolean(currentUser && currentUser.sessionVerified && isAdminEmail(currentUser.email));
+      box.innerHTML = post.comments.length ? post.comments.map(c => {
+        const isMine = Boolean(currentUser && (currentUser.nickname === c.author || (c.authorEmail && c.authorEmail === currentUser.email)));
+        const canDelete = isMine || verifiedAdmin;
+        const isEditing = editingCommentId === c.id;
+        return `
         <div class="bg-stone-50 rounded-xl p-3">
-          <div class="flex items-center justify-between text-xs text-stone-400 mb-1">
+          <div class="flex items-center justify-between gap-2 text-xs text-stone-400 mb-1">
             <span class="font-semibold text-stone-700">${renderAuthorInline(c.author, c.avatar, 'w-4 h-4 text-[10px]')}</span>
-            <span>${c.time}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span>${c.time}</span>
+              ${isMine && !isEditing ? `<button type="button" onclick="startEditComment(${c.id})" class="text-[11px] font-semibold text-amber-700 hover:underline">수정</button>` : ''}
+              ${canDelete && !isEditing ? `<button type="button" onclick="deleteComment(${c.id})" class="text-[11px] font-semibold text-rose-500 hover:underline">삭제</button>` : ''}
+              ${currentUser && !isMine ? `<button type="button" onclick="openReportModal('comment', ${c.id})" class="text-[11px] font-semibold text-stone-400 hover:text-rose-500">신고</button>` : ''}
+            </div>
           </div>
-          <p class="text-sm text-stone-700">${c.text}</p>
+          ${isEditing ? `
+            <div class="flex gap-1.5 mt-1.5">
+              <input id="edit-comment-input-${c.id}" type="text" value="${c.text.replace(/"/g, '&quot;')}" class="flex-1 bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500" onkeypress="if(event.key==='Enter') saveEditedComment(${c.id})" />
+              <button type="button" onclick="saveEditedComment(${c.id})" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-white text-[11px] font-bold">저장</button>
+              <button type="button" onclick="cancelEditComment()" class="px-2 py-1.5 rounded-lg bg-stone-200 text-stone-700 text-[11px] font-semibold">취소</button>
+            </div>
+          ` : `<p class="text-sm text-stone-700 whitespace-pre-line">${c.text}</p>`}
         </div>
-      `).join('') : `<p class="text-xs text-stone-400">첫 번째 댓글을 남겨보세요!</p>`;
+      `;
+      }).join('') : `<p class="text-xs text-stone-400">첫 번째 댓글을 남겨보세요!</p>`;
     }
 
     async function addComment() {
@@ -2512,6 +2891,17 @@
       input.value = '';
       renderComments(post);
       renderPosts();
+
+      const isMyPost = currentUser.nickname === post.author || (post.authorEmail && post.authorEmail === currentUser.email);
+      if (isMyPost) {
+        pushNotification({
+          type: 'comment',
+          title: '내 글에 새 댓글이 달렸어요 💬',
+          body: `「${post.title}」 — ${text}`,
+          postId: post.id
+        });
+      }
+
       await supabaseClient.from('comments').insert({
         id: newComment.id,
         post_id: post.id,
@@ -2638,8 +3028,21 @@
       if (!opts.skipDraftSave) saveWriteDraft();
     }
 
+    function syncWriteModalModeUI() {
+      const isEdit = Boolean(editingPostId);
+      const heading = document.getElementById('write-modal-heading');
+      const submitBtn = document.getElementById('write-submit-btn');
+      const previewSubmitBtn = document.getElementById('preview-submit-btn');
+      if (heading) heading.textContent = isEdit ? '게시글 수정하기' : '새 글 작성하기';
+      if (submitBtn) submitBtn.textContent = isEdit ? '수정 완료' : '등록하기';
+      if (previewSubmitBtn) previewSubmitBtn.textContent = isEdit ? '이대로 수정하기' : '이대로 등록하기';
+    }
+
     function openWriteModal() {
       if (!currentUser) { alert('글쓰기는 로그인 후 이용할 수 있어요.'); openAuthModal('login'); return; }
+      editingPostId = null;
+      syncWriteModalModeUI();
+
       const defaultCat = currentCategory === '전체' ? '자유게시판' : currentCategory;
       const defaultPet = currentPet === '전체' ? '강아지' : currentPet;
       const activeRegionFilter = document.getElementById('region-filter').value;
@@ -2670,8 +3073,43 @@
       document.getElementById('write-modal').classList.remove('hidden');
     }
 
+    function openEditPostModal() {
+      if (!currentUser) return;
+      const post = posts.find(p => p.id === currentPostId);
+      if (!post) return;
+      const isAuthor = currentUser.nickname === post.author || (post.authorEmail && post.authorEmail === currentUser.email);
+      if (!isAuthor) {
+        alert('본인이 작성한 글만 수정할 수 있어요.');
+        return;
+      }
+
+      editingPostId = post.id;
+      syncWriteModalModeUI();
+      closeDetailModal();
+
+      document.getElementById('draft-restore-banner').classList.add('hidden');
+      document.getElementById('post-pet').value = post.pet || '강아지';
+      document.getElementById('post-category').value = post.category || '자유게시판';
+      document.getElementById('post-region').value = post.region || '전체';
+      document.getElementById('post-share-status').value = post.shareStatus || '나눔중';
+      document.getElementById('post-title').value = post.title || '';
+      document.getElementById('post-content').value = post.content || '';
+      document.getElementById('post-image').value = '';
+      uploadedImages = [...getPostImages(post)];
+      selectedWritePetName = post.petName || '';
+
+      onWriteCategoryChange();
+      renderWriteMyPetChips();
+      renderWriteImages();
+      document.getElementById('write-modal').classList.remove('hidden');
+    }
+
     function closeWriteModal() {
-      saveWriteDraft();
+      if (!editingPostId) {
+        saveWriteDraft();
+      }
+      editingPostId = null;
+      syncWriteModalModeUI();
       document.getElementById('write-modal').classList.add('hidden');
       document.getElementById('post-image').value = '';
       uploadedImages = [];
@@ -2817,6 +3255,51 @@
       if (!title || !content) { alert('제목과 내용을 모두 입력해 주세요!'); return; }
 
       const finalImages = await uploadImagesBatchToStorage(uploadedImages, 'posts');
+
+      if (editingPostId) {
+        const target = posts.find(p => p.id === editingPostId);
+        const editedId = editingPostId;
+        editingPostId = null;
+        syncWriteModalModeUI();
+
+        if (target) {
+          target.pet = pet;
+          target.petName = selectedWritePetName || '';
+          target.category = category;
+          target.region = region;
+          target.shareStatus = shareStatus;
+          target.title = title;
+          target.content = content;
+          target.images = finalImages;
+          if (!String(target.time || '').includes('(수정됨)')) {
+            target.time = `${target.time || '방금 전'} (수정됨)`;
+          }
+        }
+
+        document.getElementById('write-modal').classList.add('hidden');
+        document.getElementById('post-image').value = '';
+        uploadedImages = [];
+        selectedWritePetName = '';
+        renderWriteImages();
+        renderPosts();
+        if (target) openDetailModal(editedId);
+
+        if (target) {
+          const { error } = await supabaseClient.from('posts').update({
+            pet: target.pet,
+            pet_name: target.petName,
+            category: target.category,
+            region: target.region,
+            share_status: target.category === '중고·나눔' ? (target.shareStatus || '나눔중') : null,
+            title: target.title,
+            content: target.content,
+            images: target.images,
+            time_label: target.time
+          }).eq('id', editedId);
+          if (error) console.warn('게시글 수정 DB 반영 안내:', error.message);
+        }
+        return;
+      }
 
       const newPost = {
         id: Date.now(),
