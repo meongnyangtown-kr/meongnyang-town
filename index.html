@@ -16,34 +16,34 @@
 <body class="bg-[#FAF8F5] text-stone-800 font-sans">
   <!-- 상단 네비게이션 (모바일 퍼스트 정돈 레이아웃) -->
   <header class="bg-white/95 backdrop-blur border-b border-stone-200/80 sticky top-0 z-10">
-    <div class="max-w-2xl mx-auto px-3 h-13 py-1.5 flex items-center justify-between gap-2">
-      <div onclick="resetFilters()" class="flex items-center gap-1.5 cursor-pointer shrink-0">
-        <span class="w-7 h-7 rounded-lg bg-amber-100 flex items-center justify-center text-base shrink-0">🐾</span>
-        <span class="font-extrabold text-base sm:text-lg text-stone-900 tracking-tight whitespace-nowrap">멍냥<span class="text-amber-500">동네</span></span>
+    <div class="max-w-2xl mx-auto px-3.5 min-h-[56px] py-2 flex items-center justify-between gap-2">
+      <div onclick="resetFilters()" class="flex items-center gap-2 cursor-pointer shrink-0">
+        <span class="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-lg shrink-0">🐾</span>
+        <span class="font-extrabold text-lg sm:text-xl text-stone-900 tracking-tight whitespace-nowrap">멍냥<span class="text-amber-500">동네</span></span>
       </div>
-      <div id="auth-area" class="flex items-center gap-1 shrink-0"></div>
+      <div id="auth-area" class="flex items-center gap-1.5 shrink-0"></div>
     </div>
 
     <!-- 1차 상위 카테고리 탭 -->
-    <nav class="max-w-2xl mx-auto px-3 flex gap-4 text-[13px] font-bold overflow-x-auto no-scrollbar border-b border-stone-100">
-      <button onclick="filterCategory('전체', this)" class="cat-btn py-2 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap">전체</button>
-      <button onclick="filterCategory('자유게시판', this)" class="cat-btn py-2 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">자유게시판</button>
-      <button id="contest-tab-btn" onclick="filterCategory('멍냥스타', this)" class="cat-btn py-2 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">🏆멍냥스타</button>
-      <button onclick="filterCategory('사료·용품 후기', this)" class="cat-btn py-2 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">사료·용품 후기</button>
-      <button onclick="filterCategory('중고·나눔', this)" class="cat-btn py-2 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">중고·나눔</button>
-      <button onclick="filterCategory('병원정보', this)" class="cat-btn py-2 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">병원정보</button>
+    <nav class="max-w-2xl mx-auto px-3.5 flex gap-4 text-sm font-bold overflow-x-auto no-scrollbar border-b border-stone-100">
+      <button onclick="filterCategory('전체', this)" class="cat-btn py-2.5 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap">전체</button>
+      <button onclick="filterCategory('자유게시판', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">자유게시판</button>
+      <button id="contest-tab-btn" onclick="filterCategory('멍냥스타', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">🏆멍냥스타</button>
+      <button onclick="filterCategory('사료·용품 후기', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">사료·용품 후기</button>
+      <button onclick="filterCategory('중고·나눔', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">중고·나눔</button>
+      <button onclick="filterCategory('병원정보', this)" class="cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap">병원정보</button>
     </nav>
 
     <!-- 2차 하위 필터 + 지역 + 검색/정렬 (모바일 한눈에 깔끔 정리) -->
     <div class="bg-[#FAF8F5]/95 border-b border-stone-200/60">
-      <div class="max-w-2xl mx-auto px-3 py-2 flex flex-col gap-1.5">
-        <div class="flex items-center justify-between gap-1.5">
-          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            <button onclick="filterPet('전체', this)" class="pet-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-900 text-white whitespace-nowrap transition">전체</button>
-            <button onclick="filterPet('강아지', this)" class="pet-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 whitespace-nowrap transition">🐶 강아지</button>
-            <button onclick="filterPet('고양이', this)" class="pet-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 whitespace-nowrap transition">🐱 고양이</button>
+      <div class="max-w-2xl mx-auto px-3.5 py-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button onclick="filterPet('전체', this)" class="pet-btn px-3 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white whitespace-nowrap transition">전체</button>
+            <button onclick="filterPet('강아지', this)" class="pet-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 whitespace-nowrap transition">🐶 강아지</button>
+            <button onclick="filterPet('고양이', this)" class="pet-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 whitespace-nowrap transition">🐱 고양이</button>
           </div>
-          <select id="region-filter" onchange="onFilterChange()" class="bg-white border border-stone-200 hover:border-amber-400 rounded-full px-2.5 py-1 text-[11px] font-bold text-stone-700 shrink-0 focus:outline-none focus:border-amber-500">
+          <select id="region-filter" onchange="onFilterChange()" class="bg-white border border-stone-200 hover:border-amber-400 rounded-full px-3 py-1.5 text-xs font-bold text-stone-700 shrink-0 focus:outline-none focus:border-amber-500">
             <option value="전체">📍 전체 지역</option>
             <option value="서울">📍 서울</option>
             <option value="경기">📍 경기</option>
@@ -57,9 +57,9 @@
             <option value="제주">📍 제주</option>
           </select>
         </div>
-        <div class="flex items-center gap-1.5">
-          <input id="search-input" type="text" oninput="onFilterChange()" placeholder="제목·내용·아이 이름 검색..." class="flex-1 min-w-0 bg-white border border-stone-200 rounded-full px-3 py-1 text-xs focus:outline-none focus:border-amber-500" />
-          <select id="sort-select" onchange="onFilterChange()" class="bg-white border border-stone-200 rounded-full px-2.5 py-1 text-[11px] font-semibold text-stone-600 shrink-0 focus:outline-none">
+        <div class="flex items-center gap-2">
+          <input id="search-input" type="text" oninput="onFilterChange()" placeholder="제목·내용·아이 이름 검색..." class="flex-1 min-w-0 bg-white border border-stone-200 rounded-full px-3.5 py-1.5 text-xs sm:text-sm focus:outline-none focus:border-amber-500" />
+          <select id="sort-select" onchange="onFilterChange()" class="bg-white border border-stone-200 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-600 shrink-0 focus:outline-none">
             <option value="latest">최신순</option>
             <option value="popular">공감순</option>
           </select>
@@ -1438,19 +1438,19 @@
         ? `<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0" title="프로필 설정 안내"></span>`
         : '';
       area.innerHTML = `
-        <button type="button" onclick="openNotificationModal()" aria-label="알림센터" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-stone-700 bg-stone-50 hover:bg-amber-50 border border-stone-200/90 px-2 py-1 rounded-full transition whitespace-nowrap shrink-0">
+        <button type="button" onclick="openNotificationModal()" aria-label="알림센터" class="inline-flex items-center gap-1 text-xs font-bold text-stone-700 bg-stone-50 hover:bg-amber-50 border border-stone-200/90 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
           <span>🔔</span>
           ${notifBadgeHtml}
         </button>
-        <button type="button" onclick="openMessageModal()" aria-label="쪽지함" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-stone-700 bg-stone-50 hover:bg-amber-50 border border-stone-200/90 px-2 py-1 rounded-full transition whitespace-nowrap shrink-0">
+        <button type="button" onclick="openMessageModal()" aria-label="쪽지함" class="inline-flex items-center gap-1 text-xs font-bold text-stone-700 bg-stone-50 hover:bg-amber-50 border border-stone-200/90 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
           <span>💌</span>
           ${badgeHtml}
         </button>
-        <button type="button" onclick="openMyPageModal()" class="inline-flex items-center gap-1 text-[11px] font-bold text-stone-800 bg-amber-100/90 hover:bg-amber-200/80 px-2.5 py-1 rounded-full transition whitespace-nowrap shrink-0">
-          <span>마이</span>
+        <button type="button" onclick="openMyPageModal()" class="inline-flex items-center gap-1 text-xs font-extrabold text-stone-800 bg-amber-100/90 hover:bg-amber-200/80 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
+          <span>MY</span>
           ${setupDotHtml}
         </button>
-        <button type="button" onclick="logout()" class="text-[11px] font-medium text-stone-400 hover:text-stone-800 px-1 py-1 whitespace-nowrap shrink-0">나가기</button>
+        <button type="button" onclick="logout()" class="text-xs font-semibold text-stone-500 hover:text-stone-900 px-1.5 py-1.5 whitespace-nowrap shrink-0">나가기</button>
       `;
     }
 
@@ -2494,7 +2494,7 @@
         b.className = i === 0 ? 'cat-btn py-2.5 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap' : 'cat-btn py-2.5 border-b-2 border-transparent text-stone-400 hover:text-stone-800 whitespace-nowrap';
       });
       document.querySelectorAll('.pet-btn').forEach((b, i) => {
-        b.className = i === 0 ? 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white transition' : 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition';
+        b.className = i === 0 ? 'pet-btn px-3 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white whitespace-nowrap transition' : 'pet-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 whitespace-nowrap transition';
       });
       renderNoticeBanner();
       renderRankingBoard();
@@ -2518,8 +2518,8 @@
     function filterPet(pet, btn) {
       currentPet = pet;
       currentPage = 1;
-      document.querySelectorAll('.pet-btn').forEach(b => b.className = 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 transition');
-      if (btn) btn.className = 'pet-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white transition';
+      document.querySelectorAll('.pet-btn').forEach(b => b.className = 'pet-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-stone-200 hover:border-amber-400 whitespace-nowrap transition');
+      if (btn) btn.className = 'pet-btn px-3 py-1.5 rounded-full text-xs font-bold bg-stone-900 text-white whitespace-nowrap transition';
       renderPosts();
     }
 
