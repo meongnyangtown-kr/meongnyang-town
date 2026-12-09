@@ -1175,7 +1175,7 @@
     function renderAuthorInline(name, avatar, sizeClass = 'w-5 h-5 text-[11px]') {
       const safeName = name || '집사';
       const media = avatar
-        ? `<img src="${avatar}" alt="${safeName}" class="${sizeClass} rounded-full object-cover flex-shrink-0 border border-stone-200" />`
+        ? `<img src="${avatar}" alt="${safeName}" class="${sizeClass} rounded-full object-cover object-top flex-shrink-0 border border-stone-200" />`
         : `<span class="${sizeClass} rounded-full bg-amber-100 text-amber-700 inline-flex items-center justify-center flex-shrink-0">🐾</span>`;
       return `<span class="inline-flex items-center gap-1 min-w-0">${media}<span class="truncate whitespace-nowrap">${safeName}</span></span>`;
     }
@@ -1183,7 +1183,7 @@
     function renderAvatarBox(targetEl, avatar) {
       if (!targetEl) return;
       targetEl.innerHTML = avatar
-        ? `<img src="${avatar}" alt="프로필 사진" class="w-full h-full object-cover" />`
+        ? `<img src="${avatar}" alt="프로필 사진" class="w-full h-full object-cover object-top" />`
         : `<span>🐾</span>`;
     }
 
@@ -1293,7 +1293,7 @@
         return `
         <div onclick="openDetailModal(${p.id})" class="flex flex-col justify-between p-2.5 rounded-xl border ${idx === 0 ? 'bg-amber-50/70 border-amber-300' : 'bg-stone-50 border-stone-200/70'} hover:border-amber-400 cursor-pointer transition">
           <div class="flex items-center gap-2.5">
-            <img src="${thumb}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+            <img src="${thumb}" class="w-12 h-12 rounded-lg object-cover object-top flex-shrink-0" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-extrabold ${idx === 0 ? 'text-amber-700' : 'text-stone-600'}">${medals[idx]}</span>
@@ -1324,7 +1324,7 @@
           hofBox.innerHTML = `
             <div ${linkedPost ? `onclick="openDetailModal(${w.postId})"` : ''} class="flex items-center justify-between gap-3 bg-gradient-to-r from-amber-50 to-orange-50/70 border border-amber-200/80 rounded-xl px-3 py-2 ${linkedPost ? 'cursor-pointer hover:border-amber-400' : ''} transition">
               <div class="flex items-center gap-2.5 min-w-0">
-                <img src="${w.image}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-amber-200" />
+                <img src="${w.image}" class="w-10 h-10 rounded-lg object-cover object-top flex-shrink-0 border border-amber-200" />
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-white">👑 지난달 1위 명예의 전당</span>
@@ -2267,7 +2267,7 @@
           return `
             <article onclick="openDetailModal(${p.id})" class="bg-white rounded-2xl border ${rankIdx === 0 ? 'border-amber-300 shadow-sm' : 'border-stone-200/70'} overflow-hidden hover:border-amber-400 cursor-pointer transition flex flex-col">
               <div class="relative aspect-[4/3] bg-stone-100 overflow-hidden">
-                <img src="${thumb}" class="w-full h-full object-cover" />
+                <img src="${thumb}" class="w-full h-full object-cover object-top" />
                 ${medal ? `<span class="absolute top-2.5 left-2.5 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500 text-white shadow">${medal}</span>` : ''}
                 ${imgs.length > 1 ? `<span class="absolute bottom-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/65 text-white">+${imgs.length - 1}</span>` : ''}
               </div>
@@ -2319,7 +2319,7 @@
             </div>
             ${imgs.length ? `
               <div class="relative w-20 h-20 flex-shrink-0">
-                <img src="${imgs[0]}" class="w-20 h-20 object-cover rounded-xl" />
+                <img src="${imgs[0]}" class="w-20 h-20 object-cover object-top rounded-xl" />
                 ${imgs.length > 1 ? `<span class="absolute bottom-1 right-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-black/70 text-white">+${imgs.length - 1}</span>` : ''}
               </div>
             ` : ''}
@@ -2393,8 +2393,8 @@
       const imgs = getPostImages(post);
       if (imgs.length) {
         imgsWrap.innerHTML = imgs.map((src, idx) => `
-          <div class="relative">
-            <img src="${src}" alt="첨부 사진 ${idx + 1}" class="w-full max-h-80 object-cover rounded-xl" />
+          <div class="relative rounded-xl overflow-hidden bg-stone-50 border border-stone-100 flex justify-center">
+            <img src="${src}" alt="첨부 사진 ${idx + 1}" class="w-full max-h-[75vh] object-contain" />
             ${imgs.length > 1 ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/60 text-white">${idx + 1} / ${imgs.length}</span>` : ''}
           </div>
         `).join('');
@@ -2659,7 +2659,7 @@
       listEl.classList.remove('hidden');
       listEl.innerHTML = uploadedImages.map((src, idx) => `
         <div class="relative group aspect-square rounded-xl overflow-hidden border border-stone-200 bg-stone-100">
-          <img src="${src}" alt="미리보기 ${idx + 1}" class="w-full h-full object-cover" />
+          <img src="${src}" alt="미리보기 ${idx + 1}" class="w-full h-full object-cover object-top" />
           <span class="absolute top-1 left-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/65 text-white">${idx + 1}</span>
           <button type="button" onclick="removeWriteImage(${idx})" aria-label="사진 삭제" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center transition">✕</button>
           <div class="absolute bottom-1 left-1 right-1 flex items-center justify-between gap-1 pointer-events-none">
@@ -2751,8 +2751,8 @@
       const imgsWrap = document.getElementById('preview-images-wrap');
       if (uploadedImages.length) {
         imgsWrap.innerHTML = uploadedImages.map((src, i) => `
-          <div class="relative">
-            <img src="${src}" alt="미리보기 사진 ${i + 1}" class="w-full max-h-72 object-cover rounded-xl" />
+          <div class="relative rounded-xl overflow-hidden bg-stone-50 border border-stone-100 flex justify-center">
+            <img src="${src}" alt="미리보기 사진 ${i + 1}" class="w-full max-h-[75vh] object-contain" />
             ${uploadedImages.length > 1 ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/60 text-white">${i + 1} / ${uploadedImages.length}</span>` : ''}
           </div>
         `).join('');
