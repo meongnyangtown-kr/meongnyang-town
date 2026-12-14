@@ -4,6 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>멍냥동네 - 우리동네 집사 정보통</title>
+
+  <!-- Open Graph (카카오톡, SNS 공유 미리보기) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mnyangtown.com/" />
+  <meta property="og:title" content="멍냥동네 - 우리동네 집사 정보통" />
+  <meta property="og:description" content="산책 친구 · 멍냥스타 · 동네 소통 · 중고·나눔 · 병원정보" />
+  <meta property="og:image" content="https://mnyangtown.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="멍냥동네 - 우리동네 집사 정보통" />
+  <meta name="twitter:description" content="산책 친구 · 멍냥스타 · 동네 소통 · 중고·나눔 · 병원정보" />
+  <meta name="twitter:image" content="https://mnyangtown.com/og-image.png" />
+
+  <!-- 파비콘 및 모바일 홈 화면 아이콘 -->
+  <link rel="icon" type="image/png" href="https://mnyangtown.com/og-image.png" />
+  <link rel="apple-touch-icon" href="https://mnyangtown.com/og-image.png" />
+  <meta name="theme-color" content="#FAF8F5" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase SDK 연결 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -11,6 +32,63 @@
     const SUPABASE_URL = 'https://xlufnuyzfqvxaaqvlsqt.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_CixW7f1hHTsBiDl2gv5EUw_Wir5tvs6';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const wrap = document.getElementById('a2hs-native-install-wrap');
+      if (wrap) wrap.classList.remove('hidden');
+    });
+
+    async function triggerNativeInstallPrompt() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch (e) {}
+      deferredInstallPrompt = null;
+      const wrap = document.getElementById('a2hs-native-install-wrap');
+      if (wrap) wrap.classList.add('hidden');
+      closeAddToHomeModal();
+    }
+
+    function switchA2hsTab(os) {
+      const isIos = os === 'ios';
+      const iosTab = document.getElementById('a2hs-tab-ios');
+      const andTab = document.getElementById('a2hs-tab-android');
+      const iosPanel = document.getElementById('a2hs-panel-ios');
+      const andPanel = document.getElementById('a2hs-panel-android');
+      if (!iosTab || !andTab) return;
+      iosTab.className = isIos ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
+      andTab.className = !isIos ? 'py-2 rounded-lg bg-white text-stone-900 shadow-sm' : 'py-2 rounded-lg text-stone-500';
+      iosPanel.classList.toggle('hidden', !isIos);
+      andPanel.classList.toggle('hidden', isIos);
+    }
+
+    function openAddToHomeModal() {
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      switchA2hsTab(isAndroid ? 'android' : 'ios');
+      const nativeWrap = document.getElementById('a2hs-native-install-wrap');
+      if (nativeWrap) nativeWrap.classList.toggle('hidden', !deferredInstallPrompt);
+      document.getElementById('a2hs-modal').classList.remove('hidden');
+    }
+
+    function closeAddToHomeModal() {
+      document.getElementById('a2hs-modal').classList.add('hidden');
+    }
+
+    async function copySiteUrlForA2hs() {
+      const url = 'https://mnyangtown.com';
+      try {
+        await navigator.clipboard.writeText(url);
+        alert('주소(mnyangtown.com)가 복사되었어요! Safari나 크롬 주소창에 붙여넣어 열어주세요 🐾');
+      } catch (e) {
+        prompt('아래 주소를 복사해 브라우저에서 열어주세요:', url);
+      }
+    }
+
   </script>
 </head>
 <body class="bg-[#FAF8F5] text-stone-800 font-sans">
@@ -21,7 +99,13 @@
         <span class="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-lg shrink-0">🐾</span>
         <span class="font-extrabold text-lg sm:text-xl text-stone-900 tracking-tight whitespace-nowrap">멍냥<span class="text-amber-500">동네</span></span>
       </div>
-      <div id="auth-area" class="flex items-center gap-1.5 shrink-0"></div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openAddToHomeModal()" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-amber-900 bg-amber-100/90 hover:bg-amber-200/80 border border-amber-300/80 px-2.5 py-1.5 rounded-full transition whitespace-nowrap shrink-0">
+          <span>📲</span>
+          <span>바탕화면 추가</span>
+        </button>
+        <div id="auth-area" class="flex items-center gap-1.5 shrink-0"></div>
+      </div>
     </div>
 
     <!-- 1차 상위 카테고리 탭 -->
@@ -128,10 +212,16 @@
         <span class="font-bold text-stone-600">멍냥동네</span>
         <span>· 우리동네 집사 정보통</span>
       </div>
-      <button type="button" onclick="openSupportModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 text-stone-700 hover:text-amber-800 font-bold border border-stone-200 hover:border-amber-300 shadow-2xs transition">
-        <span>📮</span>
-        <span>운영자 고객센터 · 의견 보내기</span>
-      </button>
+      <div class="flex items-center gap-2 flex-wrap justify-center">
+        <button type="button" onclick="openAddToHomeModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold border border-amber-200 hover:border-amber-300 shadow-2xs transition">
+          <span>📲</span>
+          <span>앱처럼 바탕화면 추가</span>
+        </button>
+        <button type="button" onclick="openSupportModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 text-stone-700 hover:text-amber-800 font-bold border border-stone-200 hover:border-amber-300 shadow-2xs transition">
+          <span>📮</span>
+          <span>운영자 고객센터 · 의견 보내기</span>
+        </button>
+      </div>
     </footer>
   </main>
 
@@ -642,6 +732,69 @@
       </div>
     </div>
   </div>
+  <!-- 모바일 바탕화면(홈 화면) 추가 안내 모달 -->
+  <div id="a2hs-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onclick="if(event.target===this) closeAddToHomeModal()">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-lg">🐾</span>
+          <div>
+            <h2 class="font-extrabold text-base text-stone-900">멍냥동네 바탕화면 추가</h2>
+            <p class="text-[11px] text-stone-400">정식 앱 출시 전까지 아이콘으로 바로 접속해요</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAddToHomeModal()" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">✕</button>
+      </div>
+
+      <!-- OS 전환 탭 -->
+      <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl mb-4 text-xs font-bold">
+        <button id="a2hs-tab-ios" type="button" onclick="switchA2hsTab('ios')" class="py-2 rounded-lg bg-white text-stone-900 shadow-sm">🍎 아이폰 (Safari)</button>
+        <button id="a2hs-tab-android" type="button" onclick="switchA2hsTab('android')" class="py-2 rounded-lg text-stone-500">🤖 갤럭시·안드로이드</button>
+      </div>
+
+      <!-- iOS 안내 -->
+      <div id="a2hs-panel-ios" class="space-y-2.5 text-xs text-stone-700">
+        <div class="flex items-start gap-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <p class="leading-relaxed"><strong>Safari 브라우저</strong> 하단 가운데의 <strong>공유 버튼(□↑)</strong>을 눌러주세요.<br/><span class="text-[11px] text-stone-500">(카톡 인앱 브라우저라면 우측 하단 <strong>⋮ → Safari로 열기</strong> 후 진행)</span></p>
+        </div>
+        <div class="flex items-start gap-2.5 bg-stone-50 border border-stone-200/80 rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <p class="leading-relaxed">메뉴를 아래로 내려 <strong>[홈 화면에 추가 ➕]</strong>를 선택해 주세요.</p>
+        </div>
+        <div class="flex items-start gap-2.5 bg-stone-50 border border-stone-200/80 rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <p class="leading-relaxed">우측 상단 <strong>[추가]</strong>를 누르면 바탕화면에 <strong>멍냥동네 아이콘</strong>이 생성됩니다!</p>
+        </div>
+      </div>
+
+      <!-- Android 안내 -->
+      <div id="a2hs-panel-android" class="hidden space-y-2.5 text-xs text-stone-700">
+        <div id="a2hs-native-install-wrap" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+          <p class="text-xs font-bold text-emerald-900 mb-2">지금 바로 홈 화면에 아이콘을 설치할 수 있어요!</p>
+          <button type="button" onclick="triggerNativeInstallPrompt()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">📲 지금 바로 바탕화면에 추가하기</button>
+        </div>
+        <div class="flex items-start gap-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <p class="leading-relaxed">Chrome 또는 삼성 인터넷 브라우저 우측 상단(또는 하단)의 <strong>메뉴 버튼(⋮ 또는 ≡)</strong>을 눌러주세요.</p>
+        </div>
+        <div class="flex items-start gap-2.5 bg-stone-50 border border-stone-200/80 rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <p class="leading-relaxed"><strong>[홈 화면에 추가]</strong> 또는 <strong>[현재 페이지 추가 → 홈 화면]</strong>을 선택해 주세요.</p>
+        </div>
+        <div class="flex items-start gap-2.5 bg-stone-50 border border-stone-200/80 rounded-xl p-3">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <p class="leading-relaxed"><strong>[추가]</strong>를 누르면 앱처럼 바로 실행할 수 있어요!</p>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+        <button type="button" onclick="copySiteUrlForA2hs()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800">🔗 주소 복사하기</button>
+        <button type="button" onclick="closeAddToHomeModal()" class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-xs font-bold text-white">확인</button>
+      </div>
+    </div>
+  </div>
+
 <script>
     let currentPostId = null, editingPostId = null, editingCommentId = null, currentCategory = '전체', currentPet = '전체', currentPage = 1, uploadedImages = [], authMode = 'login', currentUser = null, currentActivityTab = 'posts', draftAvatarBase64 = '', activeThreadId = null, selectedWritePetName = '', writeDraft = null, contestSortMode = 'popular', selectedSupportType = '건의·아이디어';
     let notifications = [], reportContext = null, selectedReportReason = '스팸·상업적 광고';
